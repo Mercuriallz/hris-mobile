@@ -68,6 +68,14 @@ class PushService {
         return;
       }
 
+      // Keluar memanggil optOut() (lihat [unregister]), dan optOut TIDAK
+      // berakhir sendiri saat login lagi: langganan tetap mati di OneSignal,
+      // id-nya dianggap tidak valid, dan setiap pengiriman ke perangkat ini
+      // gagal diam-diam ("terkirim ke 0 dari 1 perangkat"). Tanpa baris ini,
+      // siapa pun yang pernah keluar tidak menerima notifikasi lagi sampai
+      // aplikasinya dipasang ulang.
+      OneSignal.User.pushSubscription.optIn();
+
       final token = await _waitForSubscriptionId();
       if (token == null) {
         debugPrint('Token OneSignal belum siap setelah $_timeout');
