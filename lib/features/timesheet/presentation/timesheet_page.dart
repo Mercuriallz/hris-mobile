@@ -9,6 +9,7 @@ import '../../../constant/theme/app_widget.dart';
 import '../cubit/timesheet_list_cubit.dart';
 import '../model/timesheet_model.dart';
 import '../repository/timesheet_repository.dart';
+import 'timesheet_export_sheet.dart';
 import 'timesheet_form_page.dart';
 import 'timesheet_stats_tab.dart';
 import 'timesheet_widgets.dart';
@@ -33,7 +34,16 @@ class _TimesheetPageState extends State<TimesheetPage> with SingleTickerProvider
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Daily Timesheet')),
+      appBar: AppBar(
+        title: const Text('Daily Timesheet'),
+        actions: [
+          IconButton(
+            tooltip: 'Ekspor timesheet',
+            icon: const Icon(Icons.file_download_outlined),
+            onPressed: () => showTimesheetExportSheet(context),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Padding(

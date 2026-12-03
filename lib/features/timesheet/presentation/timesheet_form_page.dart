@@ -1,3 +1,4 @@
+import '../../../constant/theme/wheel_time_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -298,13 +299,10 @@ class _DraftCardState extends State<_DraftCard> {
 
   Future<void> _pickTime(bool start) async {
     final cur = start ? d.startMinutes : d.endMinutes;
-    final p = await showTimePicker(
-      context: context,
+    final p = await showWheelTimePicker(
+      context,
       initialTime: TimeOfDay(hour: cur ~/ 60, minute: cur % 60),
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-        child: child!,
-      ),
+      title: start ? 'Jam mulai' : 'Jam selesai',
     );
     if (p == null) return;
     _set(() {

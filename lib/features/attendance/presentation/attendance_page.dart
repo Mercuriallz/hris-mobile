@@ -23,6 +23,7 @@ import '../../face/repository/face_repository.dart';
 import '../cubit/attendance_cubit.dart';
 import '../cubit/attendance_state.dart';
 import '../model/shift_card_model.dart';
+import 'home_widgets.dart';
 
 class AttendancePage extends StatefulWidget {
   const AttendancePage({super.key});
@@ -276,96 +277,75 @@ class _AttendancePageState extends State<AttendancePage> {
                   const SizedBox(height: 8),
                 ],
 
-         
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                  child: Text('LAYANAN', style: AppText.label),
+                ),
+
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: HomeServiceGrid(
+                    services: [
+                      HomeService(
+                        icon: Icons.history_rounded,
+                        title: 'Riwayat Absensi',
+                        subtitle: 'Rekap kehadiran dan koreksi',
+                        accent: AppColor.primary,
+                        accentSurface: AppColor.primarySurface,
+                        onTap: _openHistory,
+                      ),
+                      HomeService(
+                        icon: Icons.swap_horiz_rounded,
+                        title: 'Tukar Shift',
+                        subtitle: 'Tukar jadwal dengan rekan',
+                        accent: AppColor.info,
+                        accentSurface: AppColor.infoSurface,
+                        onTap: () => _open(const ShiftSwapHubPage()),
+                      ),
+                      HomeService(
+                        icon: Icons.edit_calendar_outlined,
+                        title: 'Pengajuan Koreksi',
+                        subtitle: 'Pantau status pengajuan',
+                        accent: AppColor.warning,
+                        accentSurface: AppColor.warningSurface,
+                        badge: _summary?.pendingRequests?.total ?? 0,
+                        onTap: _openRequests,
+                      ),
+                      HomeService(
+                        icon: Icons.more_time_outlined,
+                        title: 'Lembur',
+                        subtitle: 'Laporkan dan lihat jam lembur',
+                        accent: AppColor.success,
+                        accentSurface: AppColor.successSurface,
+                        onTap: () => _open(const OvertimePage()),
+                      ),
+                      HomeService(
+                        icon: Icons.assignment_outlined,
+                        title: 'Daily Timesheet',
+                        subtitle:
+                            'Catat pekerjaan harian, lihat tim, dan ekspor laporan',
+                        accent: AppColor.primary,
+                        accentSurface: AppColor.primarySurface,
+                        onTap: () => _open(const TimesheetPage()),
+                      ),
+                    ],
+                  ),
+                ),
+
                 if (_summary != null) ...[
-                  _PendingBanner(pending: _summary!.pendingRequests),
-                  _MonthSummary(attendance: _summary!.attendance),
+                  _PendingBanner(
+                    pending: _summary!.pendingRequests,
+                    onTap: _openRequests,
+                  ),
+                  _MonthSummary(
+                    attendance: _summary!.attendance,
+                    onTap: _openHistory,
+                  ),
                   _UpcomingShifts(
                     shifts: _summary!.upcomingShifts ?? [],
                     now: _now,
                   ),
                 ],
-
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                  child: Text('LAINNYA', style: AppText.label),
-                ),
-
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColor.surface,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColor.border),
-                    ),
-                    child: Column(
-                      children: [
-                        _MenuRow(
-                          icon: Icons.history_rounded,
-                          title: 'Riwayat Absensi',
-                          subtitle:
-                              'Rekap kehadiran per bulan, dan ajukan koreksi '
-                              'kalau ada yang keliru',
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const AttendanceHistoryPage(),
-                            ),
-                          ),
-                        ),
-                        const Divider(height: 1, indent: 56),
-                        _MenuRow(
-                          icon: Icons.swap_horiz_rounded,
-                          title: 'Tukar Shift',
-                          subtitle:
-                              'Tukar jadwal dengan rekan dan pantau statusnya',
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const ShiftSwapHubPage(),
-                            ),
-                          ),
-                        ),
-                        const Divider(height: 1, indent: 56),
-                        _MenuRow(
-                          icon: Icons.inbox_outlined,
-                          title: 'Pengajuan Koreksi',
-                          subtitle: 'Status pengajuan yang sudah Anda kirim',
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const AttendanceRequestListPage(),
-                            ),
-                          ),
-                        ),
-                        _MenuRow(
-                          icon: Icons.more_time_outlined,
-                          title: 'Lembur',
-                          subtitle:
-                              'Laporkan lembur dan lihat jam setara bulan ini',
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const OvertimePage(),
-                            ),
-                          ),
-                        ),
-                        _MenuRow(
-                          icon: Icons.assignment_outlined,
-                          title: 'Daily Timesheet',
-                          subtitle: 'Catat pekerjaan harian dan lihat aktivitas tim',
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const TimesheetPage(),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
 
                 const SizedBox(height: 24),
               ],
@@ -375,6 +355,17 @@ class _AttendancePageState extends State<AttendancePage> {
       ),
     );
   }
+
+  /// Setelah kembali dari halaman lain, ringkasan dimuat ulang: pengajuan yang
+  /// baru dikirim atau diproses harus langsung tercermin di badge dan banner.
+  Future<void> _open(Widget page) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    if (mounted) _loadSummary();
+  }
+
+  void _openHistory() => _open(const AttendanceHistoryPage());
+
+  void _openRequests() => _open(const AttendanceRequestListPage());
 
   void _snack(String message, {required bool isError}) {
     ScaffoldMessenger.of(context)
@@ -627,6 +618,15 @@ class _PrimaryShiftCard extends StatelessWidget {
             ),
           ],
 
+          if (card.state == 'open' && card.startAt != null && card.endAt != null) ...[
+            const SizedBox(height: 14),
+            ShiftProgress(
+              start: DateTime.parse(card.startAt!).toLocal(),
+              end: DateTime.parse(card.endAt!).toLocal(),
+              now: now,
+            ),
+          ],
+
           if (canClockIn || canClockOut) ...[
             const SizedBox(height: 18),
             FilledButton.icon(
@@ -858,67 +858,11 @@ class _ErrorCard extends StatelessWidget {
   }
 }
 
-class _MenuRow extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  const _MenuRow({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: AppColor.primarySurface,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, size: 18, color: AppColor.primary),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: AppText.bodyStrong),
-                  const SizedBox(height: 1),
-                  
-                  Text(subtitle, style: AppText.caption),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Icon(
-              Icons.chevron_right,
-              size: 20,
-              color: AppColor.textDisabled,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-
 class _PendingBanner extends StatelessWidget {
   final SummaryPending? pending;
+  final VoidCallback onTap;
 
-  const _PendingBanner({required this.pending});
+  const _PendingBanner({required this.pending, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -933,7 +877,9 @@ class _PendingBanner extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      child: Container(
+      child: TapScale(
+        onTap: onTap,
+        child: Ink(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: stale ? AppColor.warningSurface : AppColor.primarySurface,
@@ -976,6 +922,7 @@ class _PendingBanner extends StatelessWidget {
             ),
           ],
         ),
+        ),
       ),
     );
   }
@@ -984,8 +931,9 @@ class _PendingBanner extends StatelessWidget {
 /// Ringkasan absensi bulan berjalan.
 class _MonthSummary extends StatelessWidget {
   final SummaryAttendance? attendance;
+  final VoidCallback onTap;
 
-  const _MonthSummary({required this.attendance});
+  const _MonthSummary({required this.attendance, required this.onTap});
 
   static final _monthFormat = DateFormat('MMMM', 'id_ID');
 
@@ -1002,7 +950,9 @@ class _MonthSummary extends StatelessWidget {
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      child: Container(
+      child: TapScale(
+        onTap: onTap,
+        child: Ink(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: AppColor.surface,
@@ -1012,9 +962,16 @@ class _MonthSummary extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              _monthFormat.format(DateTime.now()).toUpperCase(),
-              style: AppText.label,
+            Row(
+              children: [
+                Text(
+                  _monthFormat.format(DateTime.now()).toUpperCase(),
+                  style: AppText.label,
+                ),
+                const Spacer(),
+                Text('Lihat riwayat', style: AppText.caption.copyWith(color: AppColor.primary)),
+                Icon(Icons.chevron_right, size: 16, color: AppColor.primary),
+              ],
             ),
             const SizedBox(height: 12),
 
@@ -1059,6 +1016,7 @@ class _MonthSummary extends StatelessWidget {
               ),
             ],
           ],
+        ),
         ),
       ),
     );

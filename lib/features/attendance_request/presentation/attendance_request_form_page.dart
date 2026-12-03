@@ -1,3 +1,4 @@
+import '../../../constant/theme/wheel_time_picker.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -95,10 +96,10 @@ class _AttendanceRequestFormPageState extends State<AttendanceRequestFormPage> {
     final initial = isClockIn ? _clockInAt : _clockOutAt;
     final base = initial ?? DateTime.now();
 
-    final time = await showTimePicker(
-      context: context,
+    final time = await showWheelTimePicker(
+      context,
       initialTime: TimeOfDay.fromDateTime(base),
-      helpText: isClockIn ? 'Jam masuk sebenarnya' : 'Jam pulang sebenarnya',
+      title: isClockIn ? 'Jam masuk sebenarnya' : 'Jam pulang sebenarnya',
     );
 
     if (time == null) return;

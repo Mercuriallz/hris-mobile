@@ -1,3 +1,4 @@
+import '../../../constant/theme/wheel_time_picker.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -96,10 +97,10 @@ class _OvertimeFormPageState extends State<OvertimeFormPage> {
   }
 
   Future<void> _pickTime({required bool isStart}) async {
-    final picked = await showTimePicker(
-      context: context,
+    final picked = await showWheelTimePicker(
+      context,
       initialTime: isStart ? _start : _end,
-      helpText: isStart ? 'Mulai lembur' : 'Selesai lembur',
+      title: isStart ? 'Mulai lembur' : 'Selesai lembur',
     );
 
     if (picked == null) return;

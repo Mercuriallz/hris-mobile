@@ -1,4 +1,9 @@
+import 'dart:io';
+
+import 'package:dio/dio.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import '../../../helper/dio_service.dart';
 import '../../../helper/error_message.dart';
@@ -69,4 +74,29 @@ class TimesheetRepository {
         await dio.delete('/me/timesheets/$id');
         return unit;
       });
+
+  /// Mengunduh laporan Excel aktivitas milik sendiri (semua, termasuk Private).
+  ///
+  /// Formatnya sama dengan "Download Rincian" di dashboard: berkas yang sama
+  /// dibuat oleh endpoint yang sama di server, hanya cakupannya milik sendiri.
+  /// Disimpan di folder sementara karena isinya data pribadi.
+  Future<Either<String, String>> exportMine({required String from, required String to}) async {
+    try {
+      final dio = await DioService.getInstance();
+      final res = await dio.get<List<int>>(
+        '/me/timesheets/export',
+        queryParameters: {'from': from, 'to': to},
+        options: Options(responseType: ResponseType.bytes),
+      );
+      if (res.statusCode != 200 || res.data == null) {
+        return const Left('Gagal mengunduh laporan. Coba lagi.');
+      }
+      final dir = await getTemporaryDirectory();
+      final file = File(p.join(dir.path, 'timesheet_${from}_$to.xlsx'));
+      await file.writeAsBytes(res.data!, flush: true);
+      return Right(file.path);
+    } catch (e) {
+      return Left(errorMessage(e));
+    }
+  }
 }
