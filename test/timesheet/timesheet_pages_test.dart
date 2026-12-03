@@ -10,6 +10,7 @@ import 'package:hris_mobile/features/timesheet/presentation/timesheet_form_page.
 import 'package:hris_mobile/helper/error_message.dart';
 import 'package:hris_mobile/helper/location_helper.dart';
 import 'package:hris_mobile/features/timesheet/presentation/timesheet_page.dart';
+import 'package:hris_mobile/features/timesheet/cubit/timesheet_list_cubit.dart';
 
 import '../helpers/test_env.dart';
 
@@ -226,5 +227,43 @@ void main() {
       await tester.pumpAndSettle();
     });
     expect(errors, isEmpty);
+  });
+
+  testWidgets('filter tanggal bertahan setelah daftar selesai dimuat', (tester) async {
+    useSmallPhone(tester);
+    final api = await installFakeApi(routes(routesMap()));
+    await tester.pumpWidget(app(const TimesheetPage(), Brightness.light));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Bulan ini'));
+    await tester.pumpAndSettle();
+
+    final lists = api.requests.where((r) => r.method == 'GET' && r.path == '/me/timesheets').toList();
+    expect(lists.last.queryParameters['from'], isNotNull);
+    expect(lists.last.queryParameters['to'], isNotNull);
+
+    // Chip tetap terpilih: tidak ada pemuatan ulang tanpa rentang sesudahnya.
+    final after = api.requests.indexOf(lists.last);
+    expect(
+      api.requests.skip(after + 1).where((r) => r.path == '/me/timesheets' && r.queryParameters['from'] == null),
+      isEmpty,
+    );
+  });
+
+  test('rentang tanggal tetap ada di state setelah data dimuat dan setelah muat lagi', () async {
+    await installFakeApi(routes(routesMap()));
+    final cubit = TimesheetListCubit('mine');
+    addTearDown(cubit.close);
+    await cubit.load();
+
+    cubit.setRange('2026-12-01', '2026-12-03');
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+
+    expect(cubit.state.status, TimesheetListStatus.loaded);
+    expect(cubit.state.from, '2026-12-01');
+    expect(cubit.state.to, '2026-12-03');
+
+    await cubit.load(silent: true);
+    expect(cubit.state.from, '2026-12-01');
   });
 }

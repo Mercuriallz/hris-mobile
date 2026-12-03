@@ -54,6 +54,8 @@ class TimesheetListState extends Equatable {
     loadingMore: loadingMore ?? this.loadingMore,
     search: search ?? this.search,
     visibility: visibility,
+    from: from,
+    to: to,
     message: message,
   );
 
@@ -67,6 +69,8 @@ class TimesheetListState extends Equatable {
     loadingMore,
     search,
     visibility,
+    from,
+    to,
     message,
   ];
 }
@@ -102,6 +106,8 @@ class TimesheetListCubit extends Cubit<TimesheetListState> {
           message: l,
           search: search,
           visibility: visibility,
+          from: from,
+          to: to,
         ),
       ),
       (r) => emit(
@@ -113,6 +119,8 @@ class TimesheetListCubit extends Cubit<TimesheetListState> {
           total: r.total,
           search: search,
           visibility: visibility,
+          from: from,
+          to: to,
         ),
       ),
     );
