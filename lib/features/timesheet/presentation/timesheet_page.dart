@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../constant/theme/app_color.dart';
@@ -22,7 +23,8 @@ class TimesheetPage extends StatefulWidget {
   State<TimesheetPage> createState() => _TimesheetPageState();
 }
 
-class _TimesheetPageState extends State<TimesheetPage> with SingleTickerProviderStateMixin {
+class _TimesheetPageState extends State<TimesheetPage>
+    with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(length: 4, vsync: this);
 
   @override
@@ -48,7 +50,10 @@ class _TimesheetPageState extends State<TimesheetPage> with SingleTickerProvider
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: PillTabs(controller: _tabs, labels: const ['Saya', 'Tim', 'Bersama', 'Statistik']),
+            child: PillTabs(
+              controller: _tabs,
+              labels: const ['Saya', 'Tim', 'Bersama', 'Statistik'],
+            ),
           ),
           Expanded(
             child: TabBarView(
@@ -88,7 +93,8 @@ class _ListBody extends StatefulWidget {
   State<_ListBody> createState() => _ListBodyState();
 }
 
-class _ListBodyState extends State<_ListBody> with AutomaticKeepAliveClientMixin {
+class _ListBodyState extends State<_ListBody>
+    with AutomaticKeepAliveClientMixin {
   final _search = TextEditingController();
   final _scroll = ScrollController();
   Timer? _debounce;
@@ -123,11 +129,22 @@ class _ListBodyState extends State<_ListBody> with AutomaticKeepAliveClientMixin
   /// bukan dari halaman daftar yang bisa terpotong.
   Future<void> _loadToday() async {
     final n = DateTime.now();
-    final today = '${n.year.toString().padLeft(4, '0')}-${n.month.toString().padLeft(2, '0')}-${n.day.toString().padLeft(2, '0')}';
-    final res = await TimesheetRepository().list('mine', limit: 100, from: today, to: today);
+    final today =
+        '${n.year.toString().padLeft(4, '0')}-${n.month.toString().padLeft(2, '0')}-${n.day.toString().padLeft(2, '0')}';
+    final res = await TimesheetRepository().list(
+      'mine',
+      limit: 100,
+      from: today,
+      to: today,
+    );
     if (!mounted) return;
     res.fold((_) {}, (r) {
-      setState(() => _today = (minutes: r.rows.fold<int>(0, (s, e) => s + e.durationMinutes), count: r.total));
+      setState(
+        () => _today = (
+          minutes: r.rows.fold<int>(0, (s, e) => s + e.durationMinutes),
+          count: r.total,
+        ),
+      );
     });
   }
 
@@ -152,9 +169,17 @@ class _ListBodyState extends State<_ListBody> with AutomaticKeepAliveClientMixin
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColor.surface,
         title: Text('Hapus aktivitas?', style: AppText.h2),
-        content: Text(a.title, maxLines: 3, overflow: TextOverflow.ellipsis, style: AppText.body),
+        content: Text(
+          a.title,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: AppText.body,
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: TextButton.styleFrom(foregroundColor: AppColor.danger),
@@ -177,11 +202,13 @@ class _ListBodyState extends State<_ListBody> with AutomaticKeepAliveClientMixin
   void _snack(String message, {bool error = false}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text(message),
-        backgroundColor: error ? AppColor.danger : AppColor.success,
-        behavior: SnackBarBehavior.floating,
-      ));
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: error ? AppColor.danger : AppColor.success,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
   }
 
   @override
@@ -216,10 +243,17 @@ class _ListBodyState extends State<_ListBody> with AutomaticKeepAliveClientMixin
                 onSearch: (v) {
                   _debounce?.cancel();
                   _debounce = Timer(const Duration(milliseconds: 400), () {
-                    if (mounted) context.read<TimesheetListCubit>().setSearch(v);
+                    if (mounted) {
+                      context.read<TimesheetListCubit>().setSearch(v);
+                    }
                   });
                 },
-                onVisibility: (v) => context.read<TimesheetListCubit>().setVisibility(v),
+                onVisibility: (v) =>
+                    context.read<TimesheetListCubit>().setVisibility(v),
+                from: state.from,
+                to: state.to,
+                onRange: (f, t) =>
+                    context.read<TimesheetListCubit>().setRange(f, t),
               ),
               const SizedBox(height: 12),
               ..._body(state, loaded),
@@ -228,46 +262,59 @@ class _ListBodyState extends State<_ListBody> with AutomaticKeepAliveClientMixin
         );
 
         if (!_mine) return content;
-        return Stack(children: [
-          content,
-          Positioned(
-            right: 16,
-            bottom: 16 + bottom,
-            // Bayangan buatan sendiri, bukan elevasi bawaan: warnanya mengikuti
-            // palet dan tidak berubah jadi garis gelap di mode terang.
-            child: DecoratedBox(
-              decoration: ShapeDecoration(
-                shape: const StadiumBorder(),
-                shadows: [
-                  BoxShadow(
-                    color: AppColor.primary.withValues(alpha: 0.35),
-                    blurRadius: 16,
-                    offset: const Offset(0, 6),
+        return Stack(
+          children: [
+            content,
+            Positioned(
+              right: 16,
+              bottom: 16 + bottom,
+              // Bayangan buatan sendiri, bukan elevasi bawaan: warnanya mengikuti
+              // palet dan tidak berubah jadi garis gelap di mode terang.
+              child: DecoratedBox(
+                decoration: ShapeDecoration(
+                  shape: const StadiumBorder(),
+                  shadows: [
+                    BoxShadow(
+                      color: AppColor.primary.withValues(alpha: 0.35),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: FloatingActionButton.extended(
+                  onPressed: () => _open(),
+                  backgroundColor: AppColor.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  focusElevation: 0,
+                  hoverElevation: 0,
+                  highlightElevation: 0,
+                  shape: const StadiumBorder(),
+                  icon: const Icon(Icons.add),
+                  label: Text(
+                    'Catat',
+                    style: AppText.bodyStrong.copyWith(
+                      color: Colors.white,
+                      letterSpacing: 0,
+                    ),
                   ),
-                ],
-              ),
-              child: FloatingActionButton.extended(
-                onPressed: () => _open(),
-                backgroundColor: AppColor.primary,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                focusElevation: 0,
-                hoverElevation: 0,
-                highlightElevation: 0,
-                shape: const StadiumBorder(),
-                icon: const Icon(Icons.add),
-                label: Text('Catat', style: AppText.bodyStrong.copyWith(color: Colors.white, letterSpacing: 0)),
+                ),
               ),
             ),
-          ),
-        ]);
+          ],
+        );
       },
     );
   }
 
   List<Widget> _body(TimesheetListState state, bool loaded) {
     if (state.status == TimesheetListStatus.loading) {
-      return const [Padding(padding: EdgeInsets.only(top: 48), child: Center(child: CircularProgressIndicator()))];
+      return const [
+        Padding(
+          padding: EdgeInsets.only(top: 48),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      ];
     }
     if (state.status == TimesheetListStatus.error) {
       return [
@@ -286,14 +333,16 @@ class _ListBodyState extends State<_ListBody> with AutomaticKeepAliveClientMixin
           padding: const EdgeInsets.only(top: 24),
           child: EmptyState(
             icon: state.filtered ? Icons.search_off : Icons.assignment_outlined,
-            title: state.filtered ? 'Tidak ada yang cocok' : 'Belum ada aktivitas',
+            title: state.filtered
+                ? 'Tidak ada yang cocok'
+                : 'Belum ada aktivitas',
             message: state.filtered
                 ? 'Coba kata kunci lain atau hapus filter.'
                 : _mine
-                    ? 'Catat pekerjaan harian Anda dengan tombol Catat di bawah.'
-                    : widget.scope == 'team'
-                        ? 'Aktivitas rekan satu departemen yang dibagikan akan muncul di sini.'
-                        : 'Aktivitas yang dibagikan ke semua karyawan akan muncul di sini.',
+                ? 'Catat pekerjaan harian Anda dengan tombol Catat di bawah.'
+                : widget.scope == 'team'
+                ? 'Aktivitas rekan satu departemen yang dibagikan akan muncul di sini.'
+                : 'Aktivitas yang dibagikan ke semua karyawan akan muncul di sini.',
           ),
         ),
       ];
@@ -306,25 +355,34 @@ class _ListBodyState extends State<_ListBody> with AutomaticKeepAliveClientMixin
         out.add(DayHeader(isoDate: a.workDate));
         lastDate = a.workDate;
       }
-      out.add(Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: ActivityCard(
-          activity: a,
-          showOwner: !_mine,
-          onEdit: _mine ? () => _open(editing: a) : null,
-          onDelete: _mine ? () => _delete(a) : null,
+      out.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: ActivityCard(
+            activity: a,
+            showOwner: !_mine,
+            onEdit: _mine ? () => _open(editing: a) : null,
+            onDelete: _mine ? () => _delete(a) : null,
+          ),
         ),
-      ));
+      );
     }
     if (state.loadingMore) {
-      out.add(const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())));
-    } else if (state.hasMore) {
-      out.add(Center(
-        child: TextButton(
-          onPressed: () => context.read<TimesheetListCubit>().loadMore(),
-          child: const Text('Muat lebih banyak'),
+      out.add(
+        const Padding(
+          padding: EdgeInsets.all(16),
+          child: Center(child: CircularProgressIndicator()),
         ),
-      ));
+      );
+    } else if (state.hasMore) {
+      out.add(
+        Center(
+          child: TextButton(
+            onPressed: () => context.read<TimesheetListCubit>().loadMore(),
+            child: const Text('Muat lebih banyak'),
+          ),
+        ),
+      );
     }
     return out;
   }
@@ -336,6 +394,9 @@ class _FilterBar extends StatelessWidget {
   final String? visibility;
   final ValueChanged<String> onSearch;
   final ValueChanged<String?> onVisibility;
+  final String? from;
+  final String? to;
+  final void Function(String? from, String? to) onRange;
 
   const _FilterBar({
     required this.controller,
@@ -343,6 +404,9 @@ class _FilterBar extends StatelessWidget {
     required this.visibility,
     required this.onSearch,
     required this.onVisibility,
+    required this.from,
+    required this.to,
+    required this.onRange,
   });
 
   @override
@@ -360,7 +424,11 @@ class _FilterBar extends StatelessWidget {
             suffixIcon: controller.text.isEmpty
                 ? null
                 : IconButton(
-                    icon: Icon(Icons.close, color: AppColor.textSecondary, size: 18),
+                    icon: Icon(
+                      Icons.close,
+                      color: AppColor.textSecondary,
+                      size: 18,
+                    ),
                     onPressed: () {
                       controller.clear();
                       onSearch('');
@@ -374,7 +442,11 @@ class _FilterBar extends StatelessWidget {
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                _FilterChip(label: 'Semua', selected: visibility == null, onTap: () => onVisibility(null)),
+                _FilterChip(
+                  label: 'Semua',
+                  selected: visibility == null,
+                  onTap: () => onVisibility(null),
+                ),
                 for (final v in const ['private', 'team', 'all']) ...[
                   const SizedBox(width: 8),
                   _FilterChip(
@@ -388,7 +460,73 @@ class _FilterBar extends StatelessWidget {
             ),
           ),
         ],
+        const SizedBox(height: 10),
+        _DateChips(from: from, to: to, onRange: onRange),
       ],
+    );
+  }
+}
+
+/// Filter tanggal: preset cepat atau rentang sendiri. Mengatur daftar saja;
+/// tanpa pilihan, semua tanggal tampil.
+class _DateChips extends StatelessWidget {
+  final String? from;
+  final String? to;
+  final void Function(String? from, String? to) onRange;
+
+  const _DateChips({required this.from, required this.to, required this.onRange});
+
+  static final _iso = DateFormat('yyyy-MM-dd');
+  static final _pretty = DateFormat('d MMM', 'id_ID');
+
+  @override
+  Widget build(BuildContext context) {
+    final n = DateTime.now();
+    final today = DateTime(n.year, n.month, n.day);
+    final presets = <(String, DateTime, DateTime)>[
+      ('Hari ini', today, today),
+      ('7 hari', today.subtract(const Duration(days: 6)), today),
+      ('Bulan ini', DateTime(n.year, n.month, 1), today),
+      ('Bulan lalu', DateTime(n.year, n.month - 1, 1), DateTime(n.year, n.month, 0)),
+    ];
+
+    bool isPreset(DateTime a, DateTime b) => from == _iso.format(a) && to == _iso.format(b);
+    final customActive = from != null && !presets.any((p) => isPreset(p.$2, p.$3));
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          _FilterChip(label: 'Semua tanggal', selected: from == null, onTap: () => onRange(null, null)),
+          for (final p in presets) ...[
+            const SizedBox(width: 8),
+            _FilterChip(
+              label: p.$1,
+              selected: isPreset(p.$2, p.$3),
+              onTap: () => onRange(_iso.format(p.$2), _iso.format(p.$3)),
+            ),
+          ],
+          const SizedBox(width: 8),
+          _FilterChip(
+            label: customActive
+                ? '${_pretty.format(DateTime.parse(from!))} – ${_pretty.format(DateTime.parse(to!))}'
+                : 'Pilih tanggal',
+            icon: Icons.calendar_month_outlined,
+            selected: customActive,
+            onTap: () async {
+              final picked = await showDateRangePicker(
+                context: context,
+                firstDate: DateTime(n.year - 3),
+                lastDate: today,
+                initialDateRange: customActive
+                    ? DateTimeRange(start: DateTime.parse(from!), end: DateTime.parse(to!))
+                    : DateTimeRange(start: DateTime(n.year, n.month, 1), end: today),
+              );
+              if (picked != null) onRange(_iso.format(picked.start), _iso.format(picked.end));
+            },
+          ),
+        ],
+      ),
     );
   }
 }
@@ -399,13 +537,20 @@ class _FilterChip extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  const _FilterChip({required this.label, this.icon, required this.selected, required this.onTap});
+  const _FilterChip({
+    required this.label,
+    this.icon,
+    required this.selected,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Material(
       color: selected ? AppColor.primarySurface : AppColor.surface,
-      shape: StadiumBorder(side: BorderSide(color: selected ? AppColor.primary : AppColor.border)),
+      shape: StadiumBorder(
+        side: BorderSide(color: selected ? AppColor.primary : AppColor.border),
+      ),
       child: InkWell(
         customBorder: const StadiumBorder(),
         onTap: onTap,
@@ -415,7 +560,11 @@ class _FilterChip extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 15, color: selected ? AppColor.primary : AppColor.textSecondary),
+                Icon(
+                  icon,
+                  size: 15,
+                  color: selected ? AppColor.primary : AppColor.textSecondary,
+                ),
                 const SizedBox(width: 6),
               ],
               Text(

@@ -15,10 +15,15 @@ String formatDuration(int minutes) {
 }
 
 String initialsOf(String name) {
-  final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+  final parts = name
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((p) => p.isNotEmpty)
+      .toList();
   if (parts.isEmpty) return '?';
   if (parts.length == 1) return parts.first.characters.first.toUpperCase();
-  return (parts.first.characters.first + parts[1].characters.first).toUpperCase();
+  return (parts.first.characters.first + parts[1].characters.first)
+      .toUpperCase();
 }
 
 /// "Hari ini", "Kemarin", atau "Senin, 23 Nov 2026".
@@ -34,7 +39,9 @@ String dayLabel(String isoDate, {DateTime? now}) {
 }
 
 /// Pengaturan tampil per visibilitas, dipakai kartu dan formulir.
-({String label, String hint, IconData icon, StatusTone tone}) visibilityInfo(String v) {
+({String label, String hint, IconData icon, StatusTone tone}) visibilityInfo(
+  String v,
+) {
   switch (v) {
     case 'team':
       return (
@@ -93,7 +100,9 @@ class PillTabs extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(vertical: 9),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: i == selected ? AppColor.primary : Colors.transparent,
+                        color: i == selected
+                            ? AppColor.primary
+                            : Colors.transparent,
                         borderRadius: BorderRadius.circular(10),
                       ),
                       child: Text(
@@ -102,7 +111,9 @@ class PillTabs extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppText.bodyStrong.copyWith(
                           fontSize: 13,
-                          color: i == selected ? Colors.white : AppColor.textSecondary,
+                          color: i == selected
+                              ? Colors.white
+                              : AppColor.textSecondary,
                         ),
                       ),
                     ),
@@ -122,7 +133,12 @@ class TodayHero extends StatelessWidget {
   final int count;
   final bool loading;
 
-  const TodayHero({super.key, required this.minutes, required this.count, this.loading = false});
+  const TodayHero({
+    super.key,
+    required this.minutes,
+    required this.count,
+    this.loading = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -143,10 +159,15 @@ class TodayHero extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('HARI INI', style: AppText.label.copyWith(color: Colors.white70)),
+                Text(
+                  'HARI INI',
+                  style: AppText.label.copyWith(color: Colors.white70),
+                ),
                 const SizedBox(height: 6),
                 Text(
-                  loading ? '—' : (count == 0 ? 'Belum ada' : formatDuration(minutes)),
+                  loading
+                      ? '—'
+                      : (count == 0 ? 'Belum ada' : formatDuration(minutes)),
                   style: AppText.h1.copyWith(color: Colors.white, fontSize: 28),
                 ),
                 const SizedBox(height: 4),
@@ -154,8 +175,8 @@ class TodayHero extends StatelessWidget {
                   loading
                       ? 'Memuat…'
                       : count == 0
-                          ? 'Catat pekerjaan pertama Anda hari ini.'
-                          : '$count aktivitas tercatat',
+                      ? 'Catat pekerjaan pertama Anda hari ini.'
+                      : '$count aktivitas tercatat',
                   style: AppText.caption.copyWith(color: Colors.white70),
                 ),
               ],
@@ -168,7 +189,11 @@ class TodayHero extends StatelessWidget {
               color: Colors.white.withValues(alpha: 0.16),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.assignment_outlined, color: Colors.white, size: 26),
+            child: const Icon(
+              Icons.assignment_outlined,
+              color: Colors.white,
+              size: 26,
+            ),
           ),
         ],
       ),
@@ -231,7 +256,10 @@ class ActivityCard extends StatelessWidget {
                     Container(
                       width: 2,
                       height: 14,
-                      margin: const EdgeInsets.symmetric(vertical: 3, horizontal: 2),
+                      margin: const EdgeInsets.symmetric(
+                        vertical: 3,
+                        horizontal: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColor.border,
                         borderRadius: BorderRadius.circular(1),
@@ -256,7 +284,10 @@ class ActivityCard extends StatelessWidget {
                               backgroundColor: AppColor.primarySurface,
                               child: Text(
                                 initialsOf(a.employeeName),
-                                style: AppText.label.copyWith(color: AppColor.primary, fontSize: 10),
+                                style: AppText.label.copyWith(
+                                  color: AppColor.primary,
+                                  fontSize: 10,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 8),
@@ -287,7 +318,11 @@ class ActivityCard extends StatelessWidget {
                           children: [
                             Padding(
                               padding: const EdgeInsets.only(top: 2),
-                              child: Icon(Icons.task_alt, size: 14, color: AppColor.textSecondary),
+                              child: Icon(
+                                Icons.task_alt,
+                                size: 14,
+                                color: AppColor.textSecondary,
+                              ),
                             ),
                             const SizedBox(width: 6),
                             Expanded(
@@ -307,23 +342,37 @@ class ActivityCard extends StatelessWidget {
                         runSpacing: 6,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          StatusBadge(label: vis.label, tone: vis.tone, icon: vis.icon),
+                          StatusBadge(
+                            label: vis.label,
+                            tone: vis.tone,
+                            icon: vis.icon,
+                          ),
                           StatusBadge(
                             label: formatDuration(a.durationMinutes),
                             tone: StatusTone.neutral,
                             icon: Icons.timelapse,
                           ),
-                          _MetaText(icon: Icons.place_outlined, text: a.workLocation),
+                          _MetaText(
+                            icon: Icons.place_outlined,
+                            text: a.workLocation,
+                          ),
                           _MetaText(icon: Icons.repeat, text: a.workType),
                           if (a.shiftMode == 'shift')
-                            const _MetaText(icon: Icons.wb_twilight, text: 'Shift'),
+                            const _MetaText(
+                              icon: Icons.wb_twilight,
+                              text: 'Shift',
+                            ),
                         ],
                       ),
                       if ((a.approvedBy ?? '').isNotEmpty) ...[
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            Icon(Icons.verified_outlined, size: 14, color: AppColor.textSecondary),
+                            Icon(
+                              Icons.verified_outlined,
+                              size: 14,
+                              color: AppColor.textSecondary,
+                            ),
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
@@ -343,27 +392,49 @@ class ActivityCard extends StatelessWidget {
               if (hasMenu)
                 PopupMenuButton<String>(
                   tooltip: 'Menu aktivitas',
-                  icon: Icon(Icons.more_vert, color: AppColor.textSecondary, size: 20),
+                  icon: Icon(
+                    Icons.more_vert,
+                    color: AppColor.textSecondary,
+                    size: 20,
+                  ),
                   color: AppColor.surface,
-                  onSelected: (v) => v == 'edit' ? onEdit?.call() : onDelete?.call(),
+                  onSelected: (v) =>
+                      v == 'edit' ? onEdit?.call() : onDelete?.call(),
                   itemBuilder: (_) => [
                     if (onEdit != null)
                       PopupMenuItem(
                         value: 'edit',
-                        child: Row(children: [
-                          Icon(Icons.edit_outlined, size: 18, color: AppColor.textPrimary),
-                          const SizedBox(width: 10),
-                          Text('Ubah', style: AppText.body),
-                        ]),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.edit_outlined,
+                              size: 18,
+                              color: AppColor.textPrimary,
+                            ),
+                            const SizedBox(width: 10),
+                            Text('Ubah', style: AppText.body),
+                          ],
+                        ),
                       ),
                     if (onDelete != null)
                       PopupMenuItem(
                         value: 'delete',
-                        child: Row(children: [
-                          Icon(Icons.delete_outline, size: 18, color: AppColor.danger),
-                          const SizedBox(width: 10),
-                          Text('Hapus', style: AppText.body.copyWith(color: AppColor.danger)),
-                        ]),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.delete_outline,
+                              size: 18,
+                              color: AppColor.danger,
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              'Hapus',
+                              style: AppText.body.copyWith(
+                                color: AppColor.danger,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                   ],
                 ),
@@ -388,7 +459,12 @@ class _MetaText extends StatelessWidget {
         Icon(icon, size: 14, color: AppColor.textSecondary),
         const SizedBox(width: 4),
         Flexible(
-          child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.caption),
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppText.caption,
+          ),
         ),
       ],
     );
@@ -403,13 +479,35 @@ class MonthlyBars extends StatelessWidget {
   final int year;
   final int currentMonth; // 1..12, atau 0 kalau bukan tahun berjalan
 
-  const MonthlyBars({super.key, required this.series, required this.year, required this.currentMonth});
+  const MonthlyBars({
+    super.key,
+    required this.series,
+    required this.year,
+    required this.currentMonth,
+  });
 
-  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  static const _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final maxVal = [...series.current, ...series.previous, 1].reduce((a, b) => a > b ? a : b);
+    final maxVal = [
+      ...series.current,
+      ...series.previous,
+      1,
+    ].reduce((a, b) => a > b ? a : b);
     const chartHeight = 120.0;
 
     final prevColor = AppColor.textDisabled.withValues(alpha: 0.45);
@@ -438,7 +536,9 @@ class MonthlyBars extends StatelessWidget {
                                 child: Text(
                                   '${series.current[i]}',
                                   style: AppText.label.copyWith(
-                                    color: i + 1 == currentMonth ? AppColor.primary : AppColor.textSecondary,
+                                    color: i + 1 == currentMonth
+                                        ? AppColor.primary
+                                        : AppColor.textSecondary,
                                   ),
                                 ),
                               )
@@ -448,11 +548,17 @@ class MonthlyBars extends StatelessWidget {
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          _Bar(fraction: series.previous[i] / maxVal, color: prevColor, height: chartHeight),
+                          _Bar(
+                            fraction: series.previous[i] / maxVal,
+                            color: prevColor,
+                            height: chartHeight,
+                          ),
                           const SizedBox(width: 2),
                           _Bar(
                             fraction: series.current[i] / maxVal,
-                            color: i + 1 == currentMonth ? AppColor.primary : AppColor.primaryLight,
+                            color: i + 1 == currentMonth
+                                ? AppColor.primary
+                                : AppColor.primaryLight,
                             height: chartHeight,
                           ),
                         ],
@@ -474,7 +580,9 @@ class MonthlyBars extends StatelessWidget {
                   maxLines: 1,
                   style: AppText.label.copyWith(
                     fontSize: 9,
-                    color: i + 1 == currentMonth ? AppColor.primary : AppColor.textSecondary,
+                    color: i + 1 == currentMonth
+                        ? AppColor.primary
+                        : AppColor.textSecondary,
                   ),
                 ),
               ),
@@ -497,7 +605,11 @@ class _Bar extends StatelessWidget {
   final double fraction;
   final Color color;
   final double height;
-  const _Bar({required this.fraction, required this.color, required this.height});
+  const _Bar({
+    required this.fraction,
+    required this.color,
+    required this.height,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -526,7 +638,10 @@ class _Legend extends StatelessWidget {
         Container(
           width: 10,
           height: 10,
-          decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3)),
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(3),
+          ),
         ),
         const SizedBox(width: 6),
         Text(text, style: AppText.caption),

@@ -15,6 +15,8 @@ class TimesheetListState extends Equatable {
   final bool loadingMore;
   final String search;
   final String? visibility;
+  final String? from;
+  final String? to;
   final String? message;
 
   const TimesheetListState({
@@ -26,11 +28,13 @@ class TimesheetListState extends Equatable {
     this.loadingMore = false,
     this.search = '',
     this.visibility,
+    this.from,
+    this.to,
     this.message,
   });
 
   bool get hasMore => page < totalPages;
-  bool get filtered => search.trim().isNotEmpty || visibility != null;
+  bool get filtered => search.trim().isNotEmpty || visibility != null || from != null;
 
   TimesheetListState copyWith({
     TimesheetListStatus? status,
@@ -41,22 +45,30 @@ class TimesheetListState extends Equatable {
     bool? loadingMore,
     String? search,
     String? message,
-  }) =>
-      TimesheetListState(
-        status: status ?? this.status,
-        rows: rows ?? this.rows,
-        page: page ?? this.page,
-        totalPages: totalPages ?? this.totalPages,
-        total: total ?? this.total,
-        loadingMore: loadingMore ?? this.loadingMore,
-        search: search ?? this.search,
-        visibility: visibility,
-        message: message,
-      );
+  }) => TimesheetListState(
+    status: status ?? this.status,
+    rows: rows ?? this.rows,
+    page: page ?? this.page,
+    totalPages: totalPages ?? this.totalPages,
+    total: total ?? this.total,
+    loadingMore: loadingMore ?? this.loadingMore,
+    search: search ?? this.search,
+    visibility: visibility,
+    message: message,
+  );
 
   @override
-  List<Object?> get props =>
-      [status, rows.map((r) => '${r.id}:${r.title}:${r.visibility}').join(','), page, totalPages, total, loadingMore, search, visibility, message];
+  List<Object?> get props => [
+    status,
+    rows.map((r) => '${r.id}:${r.title}:${r.visibility}').join(','),
+    page,
+    totalPages,
+    total,
+    loadingMore,
+    search,
+    visibility,
+    message,
+  ];
 }
 
 /// Satu cubit per tab (mine, team, shared), dibuat lokal oleh halamannya.
@@ -65,8 +77,8 @@ class TimesheetListCubit extends Cubit<TimesheetListState> {
   final TimesheetRepository _repo;
 
   TimesheetListCubit(this.scope, {TimesheetRepository? repository})
-      : _repo = repository ?? TimesheetRepository(),
-        super(const TimesheetListState());
+    : _repo = repository ?? TimesheetRepository(),
+      super(const TimesheetListState());
 
   /// Pencarian lama yang jawabannya datang terlambat tidak boleh menimpa
   /// hasil pencarian yang lebih baru.
@@ -76,39 +88,52 @@ class TimesheetListCubit extends Cubit<TimesheetListState> {
     final gen = ++_generation;
     final search = state.search;
     final visibility = state.visibility;
+    final from = state.from;
+    final to = state.to;
     if (!silent) {
-      emit(TimesheetListState(search: search, visibility: visibility));
+      emit(TimesheetListState(search: search, visibility: visibility, from: from, to: to));
     }
-    final res = await _repo.list(scope, search: search, visibility: visibility);
+    final res = await _repo.list(scope, search: search, visibility: visibility, from: from, to: to);
     if (gen != _generation || isClosed) return;
     res.fold(
-      (l) => emit(TimesheetListState(
-        status: TimesheetListStatus.error,
-        message: l,
-        search: search,
-        visibility: visibility,
-      )),
-      (r) => emit(TimesheetListState(
-        status: TimesheetListStatus.loaded,
-        rows: r.rows,
-        page: r.page,
-        totalPages: r.totalPages,
-        total: r.total,
-        search: search,
-        visibility: visibility,
-      )),
+      (l) => emit(
+        TimesheetListState(
+          status: TimesheetListStatus.error,
+          message: l,
+          search: search,
+          visibility: visibility,
+        ),
+      ),
+      (r) => emit(
+        TimesheetListState(
+          status: TimesheetListStatus.loaded,
+          rows: r.rows,
+          page: r.page,
+          totalPages: r.totalPages,
+          total: r.total,
+          search: search,
+          visibility: visibility,
+        ),
+      ),
     );
   }
 
   void setSearch(String value) {
     if (value == state.search) return;
-    emit(TimesheetListState(search: value, visibility: state.visibility));
+    emit(TimesheetListState(search: value, visibility: state.visibility, from: state.from, to: state.to));
     load();
   }
 
   void setVisibility(String? value) {
     if (value == state.visibility) return;
-    emit(TimesheetListState(search: state.search, visibility: value));
+    emit(TimesheetListState(search: state.search, visibility: value, from: state.from, to: state.to));
+    load();
+  }
+
+  /// Batasi daftar ke satu rentang tanggal (YYYY-MM-DD). null = semua tanggal.
+  void setRange(String? from, String? to) {
+    if (from == state.from && to == state.to) return;
+    emit(TimesheetListState(search: state.search, visibility: state.visibility, from: from, to: to));
     load();
   }
 
@@ -121,18 +146,22 @@ class TimesheetListCubit extends Cubit<TimesheetListState> {
       page: state.page + 1,
       search: state.search,
       visibility: state.visibility,
+      from: state.from,
+      to: state.to,
     );
     if (gen != _generation || isClosed) return;
     res.fold(
       (l) => emit(state.copyWith(loadingMore: false, message: l)),
-      (r) => emit(state.copyWith(
-        status: TimesheetListStatus.loaded,
-        rows: [...state.rows, ...r.rows],
-        page: r.page,
-        totalPages: r.totalPages,
-        total: r.total,
-        loadingMore: false,
-      )),
+      (r) => emit(
+        state.copyWith(
+          status: TimesheetListStatus.loaded,
+          rows: [...state.rows, ...r.rows],
+          page: r.page,
+          totalPages: r.totalPages,
+          total: r.total,
+          loadingMore: false,
+        ),
+      ),
     );
   }
 

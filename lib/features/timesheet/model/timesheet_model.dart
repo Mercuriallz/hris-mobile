@@ -32,7 +32,8 @@ class TimesheetActivity {
     required this.visibility,
   });
 
-  factory TimesheetActivity.fromJson(Map<String, dynamic> j) => TimesheetActivity(
+  factory TimesheetActivity.fromJson(Map<String, dynamic> j) =>
+      TimesheetActivity(
         id: j['id'] as String,
         employeeName: (j['employeeName'] ?? '') as String,
         departmentName: j['departmentName'] as String?,
@@ -62,7 +63,10 @@ class TimesheetPageData {
     final meta = (data['meta'] as Map?) ?? const {};
     return TimesheetPageData(
       ((data['data'] as List?) ?? const [])
-          .map((e) => TimesheetActivity.fromJson(Map<String, dynamic>.from(e as Map)))
+          .map(
+            (e) =>
+                TimesheetActivity.fromJson(Map<String, dynamic>.from(e as Map)),
+          )
           .toList(),
       (meta['page'] as num?)?.toInt() ?? 1,
       (meta['totalPages'] as num?)?.toInt() ?? 1,
@@ -76,15 +80,19 @@ class TimesheetOptions {
   final List<String> workTypes;
   final List<String> approverSuggestions;
 
-  const TimesheetOptions(this.workLocations, this.workTypes, this.approverSuggestions);
+  const TimesheetOptions(
+    this.workLocations,
+    this.workTypes,
+    this.approverSuggestions,
+  );
 
   factory TimesheetOptions.fromJson(Map<String, dynamic> j) => TimesheetOptions(
-        List<String>.from((j['workLocations'] as List?) ?? const []),
-        List<String>.from((j['workTypes'] as List?) ?? const []),
-        ((j['approverSuggestions'] as List?) ?? const [])
-            .map((e) => (e as Map)['name'] as String)
-            .toList(),
-      );
+    List<String>.from((j['workLocations'] as List?) ?? const []),
+    List<String>.from((j['workTypes'] as List?) ?? const []),
+    ((j['approverSuggestions'] as List?) ?? const [])
+        .map((e) => (e as Map)['name'] as String)
+        .toList(),
+  );
 }
 
 /// Jumlah aktivitas per bulan (12 angka) untuk tahun ini dan tahun lalu.
@@ -94,9 +102,17 @@ class TimesheetSeries {
   const TimesheetSeries(this.previous, this.current);
 
   factory TimesheetSeries.fromJson(Map<String, dynamic> j) => TimesheetSeries(
-        List<int>.from(((j['previous'] as List?) ?? List.filled(12, 0)).map((e) => (e as num).toInt())),
-        List<int>.from(((j['current'] as List?) ?? List.filled(12, 0)).map((e) => (e as num).toInt())),
-      );
+    List<int>.from(
+      ((j['previous'] as List?) ?? List.filled(12, 0)).map(
+        (e) => (e as num).toInt(),
+      ),
+    ),
+    List<int>.from(
+      ((j['current'] as List?) ?? List.filled(12, 0)).map(
+        (e) => (e as num).toInt(),
+      ),
+    ),
+  );
 }
 
 /// Total aktivitas satu anggota departemen, tahun ini dan tahun lalu.
@@ -106,11 +122,56 @@ class TimesheetMemberTotal {
   final int previous;
   const TimesheetMemberTotal(this.name, this.current, this.previous);
 
-  factory TimesheetMemberTotal.fromJson(Map<String, dynamic> j) => TimesheetMemberTotal(
+  factory TimesheetMemberTotal.fromJson(Map<String, dynamic> j) =>
+      TimesheetMemberTotal(
         (j['name'] ?? '') as String,
         (j['current'] as num?)?.toInt() ?? 0,
         (j['previous'] as num?)?.toInt() ?? 0,
       );
+}
+
+/// Jumlah aktivitas dan total menit pada rentang tanggal tertentu.
+class TimesheetRangeTotals {
+  final int count;
+  final int minutes;
+
+  const TimesheetRangeTotals(this.count, this.minutes);
+
+  factory TimesheetRangeTotals.fromJson(Map<String, dynamic> j) =>
+      TimesheetRangeTotals(
+        (j['count'] as num).toInt(),
+        (j['minutes'] as num).toInt(),
+      );
+}
+
+class TimesheetRange {
+  final String from;
+  final String to;
+  final TimesheetRangeTotals summary;
+  final TimesheetRangeTotals mine;
+  final TimesheetRangeTotals? department;
+
+  const TimesheetRange(
+    this.from,
+    this.to,
+    this.summary,
+    this.mine,
+    this.department,
+  );
+
+  factory TimesheetRange.fromJson(Map<String, dynamic> j) => TimesheetRange(
+    j['from'] as String,
+    j['to'] as String,
+    TimesheetRangeTotals.fromJson(
+      Map<String, dynamic>.from(j['summary'] as Map),
+    ),
+    TimesheetRangeTotals.fromJson(Map<String, dynamic>.from(j['mine'] as Map)),
+    j['department'] == null
+        ? null
+        : TimesheetRangeTotals.fromJson(
+            Map<String, dynamic>.from(j['department'] as Map),
+          ),
+  );
 }
 
 class TimesheetDashboardData {
@@ -119,18 +180,39 @@ class TimesheetDashboardData {
   final TimesheetSeries mine;
   final TimesheetSeries? department;
   final List<TimesheetMemberTotal> team;
+  final TimesheetRange? range;
 
-  const TimesheetDashboardData(this.year, this.summary, this.mine, this.department, [this.team = const []]);
+  const TimesheetDashboardData(
+    this.year,
+    this.summary,
+    this.mine,
+    this.department, [
+    this.team = const [],
+    this.range,
+  ]);
 
-  factory TimesheetDashboardData.fromJson(Map<String, dynamic> j) => TimesheetDashboardData(
-        (j['year'] as num).toInt(),
-        TimesheetSeries.fromJson(Map<String, dynamic>.from(j['summary'] as Map)),
-        TimesheetSeries.fromJson(Map<String, dynamic>.from(j['mine'] as Map)),
-        j['department'] == null ? null : TimesheetSeries.fromJson(Map<String, dynamic>.from(j['department'] as Map)),
-        ((j['team'] as List?) ?? const [])
-            .map((e) => TimesheetMemberTotal.fromJson(Map<String, dynamic>.from(e as Map)))
-            .toList(),
-      );
+  factory TimesheetDashboardData.fromJson(
+    Map<String, dynamic> j,
+  ) => TimesheetDashboardData(
+    (j['year'] as num).toInt(),
+    TimesheetSeries.fromJson(Map<String, dynamic>.from(j['summary'] as Map)),
+    TimesheetSeries.fromJson(Map<String, dynamic>.from(j['mine'] as Map)),
+    j['department'] == null
+        ? null
+        : TimesheetSeries.fromJson(
+            Map<String, dynamic>.from(j['department'] as Map),
+          ),
+    ((j['team'] as List?) ?? const [])
+        .map(
+          (e) => TimesheetMemberTotal.fromJson(
+            Map<String, dynamic>.from(e as Map),
+          ),
+        )
+        .toList(),
+    j['range'] == null
+        ? null
+        : TimesheetRange.fromJson(Map<String, dynamic>.from(j['range'] as Map)),
+  );
 }
 
 /// Isi satu baris formulir.
@@ -149,8 +231,8 @@ class TimesheetDraft {
   /// Bawaan: satu jam terakhir. Jam mulai dan selesai yang sama (bawaan
   /// lama) membuat formulir baru langsung tidak valid.
   TimesheetDraft({required this.workLocation, required this.workType})
-      : startMinutes = _defaultStart(),
-        endMinutes = _defaultEnd();
+    : startMinutes = _defaultStart(),
+      endMinutes = _defaultEnd();
 
   static int _defaultEnd() {
     final n = DateTime.now();
@@ -167,7 +249,8 @@ class TimesheetDraft {
   bool get timeValid => endMinutes > startMinutes;
 
   factory TimesheetDraft.from(TimesheetActivity a) {
-    int mins(String t) => int.parse(t.substring(0, 2)) * 60 + int.parse(t.substring(3, 5));
+    int mins(String t) =>
+        int.parse(t.substring(0, 2)) * 60 + int.parse(t.substring(3, 5));
     final d = TimesheetDraft(workLocation: a.workLocation, workType: a.workType)
       ..title = a.title
       ..output = a.output ?? ''
@@ -184,18 +267,18 @@ class TimesheetDraft {
       '${(m ~/ 60).toString().padLeft(2, '0')}:${(m % 60).toString().padLeft(2, '0')}';
 
   Map<String, dynamic> toJson({double? lat, double? lng}) => {
-        'title': title.trim(),
-        if (output.trim().isNotEmpty) 'output': output.trim(),
-        'workDate':
-            '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
-        'startTime': hhmm(startMinutes),
-        'endTime': hhmm(endMinutes),
-        'shiftMode': shiftMode,
-        'workLocation': workLocation,
-        'workType': workType,
-        if (approvedBy.trim().isNotEmpty) 'approvedBy': approvedBy.trim(),
-        'visibility': visibility,
-        'latitude': ?lat,
-        'longitude': ?lng,
-      };
+    'title': title.trim(),
+    if (output.trim().isNotEmpty) 'output': output.trim(),
+    'workDate':
+        '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}',
+    'startTime': hhmm(startMinutes),
+    'endTime': hhmm(endMinutes),
+    'shiftMode': shiftMode,
+    'workLocation': workLocation,
+    'workType': workType,
+    if (approvedBy.trim().isNotEmpty) 'approvedBy': approvedBy.trim(),
+    'visibility': visibility,
+    'latitude': ?lat,
+    'longitude': ?lng,
+  };
 }

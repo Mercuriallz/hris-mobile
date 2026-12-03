@@ -66,4 +66,87 @@ void main() {
       expect(taps, ['Lembur']);
     });
   }
+
+  testWidgets('mode ringkas: tiga kolom, tanpa overflow, tab bisa diganti', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final taps = <String>[];
+    var tab = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: MediaQuery(
+          data: const MediaQueryData(size: Size(360, 640), textScaler: TextScaler.linear(1.3)),
+          child: StatefulBuilder(
+            builder: (context, setState) => Scaffold(
+              body: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    HomeSegmented(
+                      labels: const ['Layanan', 'Ringkasan', 'Jadwal'],
+                      selected: tab,
+                      dots: const {1},
+                      onChanged: (i) => setState(() => tab = i),
+                    ),
+                    const SizedBox(height: 12),
+                    HomeServiceGrid(compact: true, services: services(taps)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Ringkasan'));
+    await tester.pumpAndSettle();
+    expect(tab, 1);
+
+    await tester.tap(find.text('Lembur'));
+    await tester.pump();
+    expect(taps, ['Lembur']);
+  });
+
+  for (final brightness in [Brightness.light, Brightness.dark]) {
+    testWidgets('donat kehadiran tampil tanpa overflow, $brightness', (tester) async {
+      AppColor.use(brightness);
+      addTearDown(() => AppColor.use(Brightness.light));
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: const MediaQueryData(size: Size(360, 640), textScaler: TextScaler.linear(1.3)),
+            child: Scaffold(
+              body: Padding(
+                padding: const EdgeInsets.all(16),
+                child: AttendanceDonut(
+                  total: 22,
+                  centerValue: '82%',
+                  centerLabel: 'Hadir',
+                  slices: [
+                    DonutSlice('Tepat waktu', 10, AppColor.success),
+                    DonutSlice('Terlambat', 3, AppColor.warning),
+                    DonutSlice('Belum lengkap', 1, AppColor.info),
+                    DonutSlice('Cuti', 2, AppColor.primary),
+                    DonutSlice('Alpa', 1, AppColor.danger),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('82%'), findsOneWidget);
+    });
+  }
 }

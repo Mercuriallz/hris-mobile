@@ -6,7 +6,8 @@ import '../../../constant/theme/app_color.dart';
 import '../../../constant/theme/app_text.dart';
 import '../repository/timesheet_repository.dart';
 
-const _xlsxMime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+const _xlsxMime =
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /// Pilih periode, lalu unduh laporan Excel aktivitas sendiri.
 ///
@@ -77,7 +78,10 @@ class _ExportSheetState extends State<_ExportSheet> {
       context: context,
       firstDate: DateTime(now.year - 3),
       lastDate: now,
-      initialDateRange: DateTimeRange(start: DateTime(now.year, now.month, 1), end: now),
+      initialDateRange: DateTimeRange(
+        start: DateTime(now.year, now.month, 1),
+        end: now,
+      ),
       locale: const Locale('id', 'ID'),
     );
     if (picked != null) await _run(picked.start, picked.end);
@@ -126,20 +130,24 @@ class _ExportSheetState extends State<_ExportSheet> {
               _Option(
                 icon: Icons.calendar_month_outlined,
                 title: 'Bulan ini',
-                subtitle: '${_pretty.format(monthStart)} – ${_pretty.format(today)}',
+                subtitle:
+                    '${_pretty.format(monthStart)} – ${_pretty.format(today)}',
                 onTap: () => _run(monthStart, today),
               ),
               _Option(
                 icon: Icons.history_toggle_off_outlined,
                 title: 'Bulan lalu',
-                subtitle: '${_pretty.format(lastMonthStart)} – ${_pretty.format(lastMonthEnd)}',
+                subtitle:
+                    '${_pretty.format(lastMonthStart)} – ${_pretty.format(lastMonthEnd)}',
                 onTap: () => _run(lastMonthStart, lastMonthEnd),
               ),
               _Option(
                 icon: Icons.date_range_outlined,
                 title: '30 hari terakhir',
-                subtitle: '${_pretty.format(today.subtract(const Duration(days: 29)))} – ${_pretty.format(today)}',
-                onTap: () => _run(today.subtract(const Duration(days: 29)), today),
+                subtitle:
+                    '${_pretty.format(today.subtract(const Duration(days: 29)))} – ${_pretty.format(today)}',
+                onTap: () =>
+                    _run(today.subtract(const Duration(days: 29)), today),
               ),
               _Option(
                 icon: Icons.edit_calendar_outlined,
@@ -156,7 +164,10 @@ class _ExportSheetState extends State<_ExportSheet> {
                   color: AppColor.dangerSurface,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Text(_error!, style: AppText.caption.copyWith(color: AppColor.danger)),
+                child: Text(
+                  _error!,
+                  style: AppText.caption.copyWith(color: AppColor.danger),
+                ),
               ),
             ],
           ],
@@ -195,7 +206,11 @@ class _Option extends StatelessWidget {
       ),
       title: Text(title, style: AppText.bodyStrong),
       subtitle: Text(subtitle, style: AppText.caption),
-      trailing: Icon(Icons.download_rounded, size: 20, color: AppColor.textDisabled),
+      trailing: Icon(
+        Icons.download_rounded,
+        size: 20,
+        color: AppColor.textDisabled,
+      ),
     );
   }
 }

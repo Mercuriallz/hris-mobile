@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../leave/presentation/leave_page.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:hris_mobile/constant/theme/app_widget.dart';
 import 'package:hris_mobile/features/attendance-history/presentation/attendance_history_page.dart';
-import 'package:hris_mobile/features/timesheet/presentation/timesheet_page.dart';
 import 'package:hris_mobile/features/overtime/presentation/overtime_page.dart';
 import 'package:hris_mobile/features/shift-swap/presentation/shift_swap_hub_page.dart';
 import 'package:intl/intl.dart';
@@ -37,10 +37,8 @@ class _AttendancePageState extends State<AttendancePage> {
   DateTime _now = DateTime.now();
   String _name = '';
 
-
   FaceStatusData? _faceStatus;
 
-  
   SummaryData? _summary;
 
   @override
@@ -51,7 +49,6 @@ class _AttendancePageState extends State<AttendancePage> {
     context.read<AttendanceCubit>().fetchShifts();
     _loadName();
 
-  
     _clock = Timer.periodic(const Duration(seconds: 10), (_) {
       if (mounted) setState(() => _now = DateTime.now());
     });
@@ -62,7 +59,6 @@ class _AttendancePageState extends State<AttendancePage> {
     if (mounted) setState(() => _name = name ?? '');
   }
 
-  
   Future<void> _loadSummary() async {
     final result = await SummaryRepository().getSummary();
 
@@ -85,61 +81,60 @@ class _AttendancePageState extends State<AttendancePage> {
     );
   }
 
-
   Future<String?> _photoForVerification() async {
-  /// Status dimuat ulang tiap kali tombol ditekan, bukan cuma saat layar
-  /// dibuat.
-  ///
-  /// Mendaftarkan wajah terjadi di tab Profil, dan berpindah tab tidak
-  /// membangun ulang layar ini — jadi status yang dipegang bisa tertinggal
-  /// dari kenyataan. Yang baru mendaftar lalu langsung absen akan melewati
-  /// verifikasi tanpa ada yang sadar, dan absensinya ditandai HR tanpa
-  /// alasan yang kelihatan.
-  ///
-  /// Satu permintaan tambahan, di momen yang memang sudah menunggu
-  /// pembacaan GPS.
-  await _loadFaceStatus();
-  if (!mounted) return '';
-
-  final status = _faceStatus;
-
-  // Verifikasi mati: kamera tidak dibuka sama sekali. Membuka kamera untuk
-  // foto yang tidak akan diperiksa berarti menambah satu langkah tanpa
-  // menambah apa pun.
-  if (status == null || !status.needsVerification) return null;
-
-  // Belum terdaftar. Ditanya dulu, bukan langsung dilempar ke halaman
-  // pendaftaran atau diam-diam absen tanpa wajah — orangnya perlu tahu
-  // kenapa, dan yang tidak wajib perlu tahu absensinya akan ditandai HR.
-  if (status.enrolled != true) {
-    final choice = await _askToEnroll(required: status.isRequired == true);
+    /// Status dimuat ulang tiap kali tombol ditekan, bukan cuma saat layar
+    /// dibuat.
+    ///
+    /// Mendaftarkan wajah terjadi di tab Profil, dan berpindah tab tidak
+    /// membangun ulang layar ini — jadi status yang dipegang bisa tertinggal
+    /// dari kenyataan. Yang baru mendaftar lalu langsung absen akan melewati
+    /// verifikasi tanpa ada yang sadar, dan absensinya ditandai HR tanpa
+    /// alasan yang kelihatan.
+    ///
+    /// Satu permintaan tambahan, di momen yang memang sudah menunggu
+    /// pembacaan GPS.
+    await _loadFaceStatus();
     if (!mounted) return '';
 
-    switch (choice) {
-      case _EnrollChoice.skip:
-        return null;
-      case _EnrollChoice.cancel:
-        return '';
-      case _EnrollChoice.enroll:
-        // Setelah berhasil, alurnya lanjut ke pemindaian di bawah — orang
-        // yang menekan Clock In tidak perlu menekannya lagi.
-        if (!await _openEnroll()) return '';
-        if (!mounted) return '';
+    final status = _faceStatus;
+
+    // Verifikasi mati: kamera tidak dibuka sama sekali. Membuka kamera untuk
+    // foto yang tidak akan diperiksa berarti menambah satu langkah tanpa
+    // menambah apa pun.
+    if (status == null || !status.needsVerification) return null;
+
+    // Belum terdaftar. Ditanya dulu, bukan langsung dilempar ke halaman
+    // pendaftaran atau diam-diam absen tanpa wajah — orangnya perlu tahu
+    // kenapa, dan yang tidak wajib perlu tahu absensinya akan ditandai HR.
+    if (status.enrolled != true) {
+      final choice = await _askToEnroll(required: status.isRequired == true);
+      if (!mounted) return '';
+
+      switch (choice) {
+        case _EnrollChoice.skip:
+          return null;
+        case _EnrollChoice.cancel:
+          return '';
+        case _EnrollChoice.enroll:
+          // Setelah berhasil, alurnya lanjut ke pemindaian di bawah — orang
+          // yang menekan Clock In tidak perlu menekannya lagi.
+          if (!await _openEnroll()) return '';
+          if (!mounted) return '';
+      }
     }
-  }
 
-  final path = await Navigator.push<String>(
-    context,
-    MaterialPageRoute(
-      builder: (_) => const FaceScanPage(
-        title: 'Verifikasi Wajah',
-        instruction: 'Posisikan wajah di dalam bingkai',
+    final path = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const FaceScanPage(
+          title: 'Verifikasi Wajah',
+          instruction: 'Posisikan wajah di dalam bingkai',
+        ),
       ),
-    ),
-  );
+    );
 
-  return path ?? '';
-}
+    return path ?? '';
+  }
 
   Future<bool> _openEnroll() async {
     final enrolled = await Navigator.push<bool>(
@@ -171,7 +166,6 @@ class _AttendancePageState extends State<AttendancePage> {
     if (hour < 19) return 'Selamat sore';
     return 'Selamat malam';
   }
-
 
   ShiftCard? _pickPrimary(List<ShiftCard> cards) {
     if (cards.isEmpty) return null;
@@ -209,13 +203,9 @@ class _AttendancePageState extends State<AttendancePage> {
         builder: (context, state) {
           final cards = state is AttendanceLoaded ? state.cards : <ShiftCard>[];
           final primary = _pickPrimary(cards);
-          final others = cards.where(
-            (c) => c.employeeShiftId != primary?.employeeShiftId,
-          );
 
           return RefreshIndicator(
             onRefresh: () async {
-            
               context.read<AttendanceCubit>().fetchShifts(silent: true);
               await Future.wait([_loadSummary(), _loadFaceStatus()]);
             },
@@ -263,89 +253,7 @@ class _AttendancePageState extends State<AttendancePage> {
                     ),
                   ),
 
-                if (others.isNotEmpty) ...[
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                    child: Text('SHIFT LAINNYA', style: AppText.label),
-                  ),
-                  ...others.map(
-                    (card) => Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                      child: _SecondaryShiftRow(card: card, now: _now),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                ],
-
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                  child: Text('LAYANAN', style: AppText.label),
-                ),
-
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                  child: HomeServiceGrid(
-                    services: [
-                      HomeService(
-                        icon: Icons.history_rounded,
-                        title: 'Riwayat Absensi',
-                        subtitle: 'Rekap kehadiran dan koreksi',
-                        accent: AppColor.primary,
-                        accentSurface: AppColor.primarySurface,
-                        onTap: _openHistory,
-                      ),
-                      HomeService(
-                        icon: Icons.swap_horiz_rounded,
-                        title: 'Tukar Shift',
-                        subtitle: 'Tukar jadwal dengan rekan',
-                        accent: AppColor.info,
-                        accentSurface: AppColor.infoSurface,
-                        onTap: () => _open(const ShiftSwapHubPage()),
-                      ),
-                      HomeService(
-                        icon: Icons.edit_calendar_outlined,
-                        title: 'Pengajuan Koreksi',
-                        subtitle: 'Pantau status pengajuan',
-                        accent: AppColor.warning,
-                        accentSurface: AppColor.warningSurface,
-                        badge: _summary?.pendingRequests?.total ?? 0,
-                        onTap: _openRequests,
-                      ),
-                      HomeService(
-                        icon: Icons.more_time_outlined,
-                        title: 'Lembur',
-                        subtitle: 'Laporkan dan lihat jam lembur',
-                        accent: AppColor.success,
-                        accentSurface: AppColor.successSurface,
-                        onTap: () => _open(const OvertimePage()),
-                      ),
-                      HomeService(
-                        icon: Icons.assignment_outlined,
-                        title: 'Daily Timesheet',
-                        subtitle:
-                            'Catat pekerjaan harian, lihat tim, dan ekspor laporan',
-                        accent: AppColor.primary,
-                        accentSurface: AppColor.primarySurface,
-                        onTap: () => _open(const TimesheetPage()),
-                      ),
-                    ],
-                  ),
-                ),
-
-                if (_summary != null) ...[
-                  _PendingBanner(
-                    pending: _summary!.pendingRequests,
-                    onTap: _openRequests,
-                  ),
-                  _MonthSummary(
-                    attendance: _summary!.attendance,
-                    onTap: _openHistory,
-                  ),
-                  _UpcomingShifts(
-                    shifts: _summary!.upcomingShifts ?? [],
-                    now: _now,
-                  ),
-                ],
+                ..._content(),
 
                 const SizedBox(height: 24),
               ],
@@ -356,11 +264,130 @@ class _AttendancePageState extends State<AttendancePage> {
     );
   }
 
+  /// Satu layar: ringkasan bulan ini di atas, menu layanan di bawahnya.
+  List<Widget> _content() {
+    final summary = _summary;
+    return [
+      if (summary != null) ...[
+        _PendingBanner(pending: summary.pendingRequests, onTap: _openPending),
+        _MonthSummary(attendance: summary.attendance, onTap: _openHistory),
+      ],
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+        child: Text('LAYANAN', style: AppText.label),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: HomeServiceGrid(
+          compact: true,
+          services: [
+            HomeService(
+              icon: Icons.history_rounded,
+              title: 'Riwayat Absensi',
+              subtitle: '',
+              accent: AppColor.primary,
+              accentSurface: AppColor.primarySurface,
+              onTap: _openHistory,
+            ),
+            HomeService(
+              icon: Icons.swap_horiz_rounded,
+              title: 'Tukar Shift',
+              subtitle: '',
+              accent: AppColor.info,
+              accentSurface: AppColor.infoSurface,
+              onTap: () => _open(const ShiftSwapHubPage()),
+            ),
+            HomeService(
+              icon: Icons.edit_calendar_outlined,
+              title: 'Pengajuan Koreksi',
+              subtitle: '',
+              accent: AppColor.warning,
+              accentSurface: AppColor.warningSurface,
+              badge: _pendingOf('attendance_correction'),
+              onTap: _openRequests,
+            ),
+            HomeService(
+              icon: Icons.more_time_outlined,
+              title: 'Lembur',
+              badge: _pendingOf('overtime'),
+              subtitle: '',
+              accent: AppColor.success,
+              accentSurface: AppColor.successSurface,
+              onTap: () => _open(const OvertimePage()),
+            ),
+            HomeService(
+              icon: Icons.beach_access_outlined,
+              title: 'Cuti',
+              badge: _pendingOf('leave'),
+              subtitle: '',
+              accent: AppColor.primary,
+              accentSurface: AppColor.primarySurface,
+              onTap: () => _open(const _LeaveRoute()),
+            ),
+          ],
+        ),
+      ),
+    ];
+  }
+
   /// Setelah kembali dari halaman lain, ringkasan dimuat ulang: pengajuan yang
   /// baru dikirim atau diproses harus langsung tercermin di badge dan banner.
   Future<void> _open(Widget page) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
     if (mounted) _loadSummary();
+  }
+
+  int _pendingOf(String type) =>
+      (_summary?.pendingRequests?.byType ?? [])
+          .where((t) => t.requestType == type)
+          .fold<int>(0, (a, t) => a + (t.count ?? 0));
+
+  Widget? _pageForType(String type) {
+    switch (type) {
+      case 'attendance_correction':
+        return const AttendanceRequestListPage();
+      case 'leave':
+        return const _LeaveRoute();
+      case 'overtime':
+        return const OvertimePage();
+    }
+    return null;
+  }
+
+  /// Banner pengajuan menunggu: pengajuan itu bisa cuti, lembur, atau koreksi,
+  /// jadi tujuannya mengikuti jenisnya. Kalau campur, pengguna memilih dulu.
+  Future<void> _openPending() async {
+    final types = (_summary?.pendingRequests?.byType ?? [])
+        .where((t) => _pageForType(t.requestType ?? '') != null)
+        .toList();
+    if (types.isEmpty) return _openRequests();
+    if (types.length == 1) return _open(_pageForType(types.first.requestType!)!);
+
+    final chosen = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AppColor.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const SizedBox(height: 16),
+            Text('Pengajuan menunggu', style: AppText.bodyStrong),
+            const SizedBox(height: 8),
+            for (final t in types)
+              ListTile(
+                title: Text(kRequestTypeLabels[t.requestType] ?? '${t.requestType}'),
+                trailing: Text('${t.count}', style: AppText.bodyStrong),
+                onTap: () => Navigator.pop(ctx, t.requestType),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (chosen != null && mounted) _open(_pageForType(chosen)!);
   }
 
   void _openHistory() => _open(const AttendanceHistoryPage());
@@ -374,10 +401,38 @@ class _AttendancePageState extends State<AttendancePage> {
         SnackBar(
           content: Text(message),
           backgroundColor: isError ? AppColor.danger : AppColor.success,
-         
+
           duration: Duration(seconds: isError ? 6 : 3),
         ),
       );
+  }
+}
+
+/// Halaman Cuti yang dibuka dari menu Layanan: tombol kembali melayang di atas
+/// kepala biru, karena halamannya sendiri dirancang sebagai tab tanpa AppBar.
+class _LeaveRoute extends StatelessWidget {
+  const _LeaveRoute();
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        const LeavePage(),
+        SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Material(
+              color: Colors.black26,
+              shape: const CircleBorder(),
+              child: IconButton(
+                icon: const Icon(Icons.arrow_back, color: Colors.white),
+                onPressed: () => Navigator.of(context).maybePop(),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 }
 
@@ -456,7 +511,6 @@ class _PrimaryShiftCard extends StatelessWidget {
   final DateTime now;
   final bool isProcessing;
 
- 
   final Future<String?> Function() onNeedPhoto;
 
   const _PrimaryShiftCard({
@@ -601,11 +655,7 @@ class _PrimaryShiftCard extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(
-                    Icons.info_outline,
-                    size: 16,
-                    color: AppColor.warning,
-                  ),
+                  Icon(Icons.info_outline, size: 16, color: AppColor.warning),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -618,7 +668,9 @@ class _PrimaryShiftCard extends StatelessWidget {
             ),
           ],
 
-          if (card.state == 'open' && card.startAt != null && card.endAt != null) ...[
+          if (card.state == 'open' &&
+              card.startAt != null &&
+              card.endAt != null) ...[
             const SizedBox(height: 14),
             ShiftProgress(
               start: DateTime.parse(card.startAt!).toLocal(),
@@ -636,7 +688,7 @@ class _PrimaryShiftCard extends StatelessWidget {
                       final id = card.employeeShiftId!;
 
                       final photoPath = await onNeedPhoto();
-                    
+
                       if (photoPath == '') return;
                       if (!context.mounted) return;
 
@@ -676,7 +728,7 @@ class _PrimaryShiftCard extends StatelessWidget {
             ),
           ] else ...[
             const SizedBox(height: 14),
-          
+
             Text(switch (card.state) {
               'upcoming' =>
                 'Clock in bisa mulai ${_time(card.clockInOpensAt)}.',
@@ -724,80 +776,6 @@ class _Divider extends StatelessWidget {
 }
 
 /// Shift lain: kemarin yang belum selesai, atau besok.
-class _SecondaryShiftRow extends StatelessWidget {
-  final ShiftCard card;
-  final DateTime now;
-
-  const _SecondaryShiftRow({required this.card, required this.now});
-
-  static final _timeFormat = DateFormat('HH:mm');
-  static final _dayFormat = DateFormat('EEE, d MMM', 'id_ID');
-
-  String _time(String? iso) =>
-      iso == null ? '--:--' : _timeFormat.format(DateTime.parse(iso).toLocal());
-
-  String get _dateLabel {
-    if (card.workDate == null) return '';
-
-    final date = DateTime.parse(card.workDate!);
-    final diff = DateTime(
-      date.year,
-      date.month,
-      date.day,
-    ).difference(DateTime(now.year, now.month, now.day)).inDays;
-
-    if (diff == 0) return 'Hari ini';
-    if (diff == -1) return 'Kemarin';
-    if (diff == 1) return 'Besok';
-    return _dayFormat.format(date);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: AppColor.primarySurface,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(
-                Icons.calendar_today_outlined,
-                size: 18,
-                color: AppColor.primary,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(_dateLabel, style: AppText.label),
-                  const SizedBox(height: 1),
-                  Text(
-                    card.shiftName ?? 'Shift',
-                    style: AppText.bodyStrong,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ),
-            Text(
-              '${_time(card.startAt)} – ${_time(card.endAt)}',
-              style: AppText.caption,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _LoadingCard extends StatelessWidget {
   const _LoadingCard();
 
@@ -872,7 +850,6 @@ class _PendingBanner extends StatelessWidget {
     final oldest = pending?.oldestDays ?? 0;
     final types = pending?.byType ?? [];
 
-  
     final stale = oldest > 3;
 
     return Padding(
@@ -880,48 +857,48 @@ class _PendingBanner extends StatelessWidget {
       child: TapScale(
         onTap: onTap,
         child: Ink(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: stale ? AppColor.warningSurface : AppColor.primarySurface,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(
-              stale ? Icons.hourglass_bottom : Icons.pending_actions_outlined,
-              size: 18,
-              color: stale ? AppColor.warning : AppColor.primary,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '$total pengajuan menunggu approval',
-                    style: AppText.bodyStrong.copyWith(
-                      color: stale ? AppColor.warning : AppColor.primary,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    [
-                      ...types.map(
-                        (t) =>
-                            '${kRequestTypeLabels[t.requestType] ?? t.requestType} ${t.count}',
-                      ),
-                      // if (oldest > 0) 'tertua $oldest hari',
-                    ].join(' · '),
-                    style: AppText.caption.copyWith(
-                      color: stale ? AppColor.warning : AppColor.primary,
-                    ),
-                  ),
-                ],
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: stale ? AppColor.warningSurface : AppColor.primarySurface,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                stale ? Icons.hourglass_bottom : Icons.pending_actions_outlined,
+                size: 18,
+                color: stale ? AppColor.warning : AppColor.primary,
               ),
-            ),
-          ],
-        ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$total pengajuan menunggu approval',
+                      style: AppText.bodyStrong.copyWith(
+                        color: stale ? AppColor.warning : AppColor.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      [
+                        ...types.map(
+                          (t) =>
+                              '${kRequestTypeLabels[t.requestType] ?? t.requestType} ${t.count}',
+                        ),
+                        // if (oldest > 0) 'tertua $oldest hari',
+                      ].join(' · '),
+                      style: AppText.caption.copyWith(
+                        color: stale ? AppColor.warning : AppColor.primary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -941,7 +918,6 @@ class _MonthSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final data = attendance;
 
-
     if (data == null || data.isEmpty) return const SizedBox.shrink();
 
     final late = data.lateDays ?? 0;
@@ -953,70 +929,65 @@ class _MonthSummary extends StatelessWidget {
       child: TapScale(
         onTap: onTap,
         child: Ink(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppColor.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColor.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  _monthFormat.format(DateTime.now()).toUpperCase(),
-                  style: AppText.label,
-                ),
-                const Spacer(),
-                Text('Lihat riwayat', style: AppText.caption.copyWith(color: AppColor.primary)),
-                Icon(Icons.chevron_right, size: 16, color: AppColor.primary),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            Row(
-              children: [
-                _Stat2(
-                  icon: Icons.check_circle_outline,
-                  value: '${data.presentDays ?? 0}',
-                  label: 'Hadir',
-                  color: AppColor.success,
-                ),
-                _statDivider(),
-                _Stat2(
-                  icon: Icons.schedule,
-                  value: '$late',
-                  label: 'Terlambat',
-                  color: late > 0 ? AppColor.warning : AppColor.textSecondary,
-                ),
-                _statDivider(),
-                _Stat2(
-                  icon: Icons.cancel_outlined,
-                  value: '$absent',
-                  label: 'Alpa',
-                  color: absent > 0 ? AppColor.danger : AppColor.textSecondary,
-                ),
-                _statDivider(),
-                _Stat2(
-                  icon: Icons.beach_access_outlined,
-                  value: '${data.leaveDays ?? 0}',
-                  label: 'Cuti',
-                  color: AppColor.textSecondary,
-                ),
-              ],
-            ),
-
-            
-            if (lateMinutes > 0) ...[
-              const SizedBox(height: 10),
-              Text(
-                'Total keterlambatan ${_durationLabel(lateMinutes)}.',
-                style: AppText.caption,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColor.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColor.border),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(
+                    _monthFormat.format(DateTime.now()).toUpperCase(),
+                    style: AppText.label,
+                  ),
+                  const Spacer(),
+                  Text(
+                    'Lihat riwayat',
+                    style: AppText.caption.copyWith(color: AppColor.primary),
+                  ),
+                  Icon(Icons.chevron_right, size: 16, color: AppColor.primary),
+                ],
               ),
+              const SizedBox(height: 12),
+
+              Builder(
+                builder: (_) {
+                  final present = data.presentDays ?? 0;
+                  final onTime = present - late < 0 ? 0 : present - late;
+                  final incomplete = data.incompleteDays ?? 0;
+                  final leave = data.leaveDays ?? 0;
+                  final scheduled = data.scheduledDays ?? 0;
+                  final pct = scheduled == 0
+                      ? 0
+                      : (present * 100 / scheduled).round();
+                  return AttendanceDonut(
+                    total: scheduled,
+                    centerValue: '$pct%',
+                    centerLabel: 'Hadir',
+                    slices: [
+                      DonutSlice('Tepat waktu', onTime, AppColor.success),
+                      DonutSlice('Terlambat', late, AppColor.warning),
+                      DonutSlice('Belum lengkap', incomplete, AppColor.info),
+                      DonutSlice('Cuti', leave, AppColor.primary),
+                      DonutSlice('Alpa', absent, AppColor.danger),
+                    ],
+                  );
+                },
+              ),
+
+              if (lateMinutes > 0) ...[
+                const SizedBox(height: 10),
+                Text(
+                  'Total keterlambatan ${_durationLabel(lateMinutes)}.',
+                  style: AppText.caption,
+                ),
+              ],
             ],
-          ],
-        ),
+          ),
         ),
       ),
     );
@@ -1027,152 +998,6 @@ class _MonthSummary extends StatelessWidget {
     final hours = minutes ~/ 60;
     final rest = minutes % 60;
     return rest == 0 ? '$hours jam' : '$hours jam $rest menit';
-  }
-}
-
-Widget _statDivider() => Padding(
-  padding: const EdgeInsets.symmetric(horizontal: 4),
-  child: _Divider(),
-);
-
-class _Stat2 extends StatelessWidget {
-  final IconData icon;
-  final String value;
-  final String label;
-  final Color color;
-
-  const _Stat2({
-    required this.icon,
-    required this.value,
-    required this.label,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 15, color: color),
-          const SizedBox(height: 4),
-          Text(value, style: AppText.h1.copyWith(fontSize: 20, color: color)),
-          Text(label, style: AppText.caption),
-        ],
-      ),
-    );
-  }
-}
-
-class _UpcomingShifts extends StatelessWidget {
-  final List<UpcomingShift> shifts;
-  final DateTime now;
-
-  const _UpcomingShifts({required this.shifts, required this.now});
-
-  static final _dayFormat = DateFormat('EEE', 'id_ID');
-  static final _dateFormat = DateFormat('d MMM', 'id_ID');
-
-
-  String _dayLabel(DateTime date) {
-    final diff = DateTime(
-      date.year,
-      date.month,
-      date.day,
-    ).difference(DateTime(now.year, now.month, now.day)).inDays;
-
-    if (diff == 0) return 'Hari ini';
-    if (diff == 1) return 'Besok';
-    return _dayFormat.format(date);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (shifts.isEmpty) return const SizedBox.shrink();
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-          child: Text('JADWAL BERIKUTNYA', style: AppText.label),
-        ),
-
-        SizedBox(
-          height: 100,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: shifts.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (context, index) {
-              final shift = shifts[index];
-              final date = DateTime.parse(shift.workDate ?? '');
-
-       
-              final isNext = index == 0;
-              final accent = isNext ? AppColor.primary : AppColor.textSecondary;
-
-              return Container(
-                width: 128,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: isNext ? AppColor.primarySurface : AppColor.surface,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isNext
-                        ? AppColor.primary.withValues(alpha: 0.35)
-                        : AppColor.border,
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.calendar_today_outlined,
-                          size: 12,
-                          color: accent,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            '${_dayLabel(date)}, ${_dateFormat.format(date)}',
-                            style: AppText.label.copyWith(color: accent),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      shift.shiftName ?? '-',
-                      style: AppText.bodyStrong,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const Spacer(),
-                    Text(
-                      '${_clock(shift.startAt)}–${_clock(shift.endAt)}',
-                      style: AppText.caption,
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-
-        const SizedBox(height: 16),
-      ],
-    );
-  }
-
-  static String _clock(String? iso) {
-    if (iso == null) return '--:--';
-    return DateFormat('HH:mm').format(DateTime.parse(iso).toLocal());
   }
 }
 
@@ -1224,12 +1049,12 @@ class _EnrollPromptDialog extends StatelessWidget {
             Text(
               required
                   ? 'Perusahaan Anda mewajibkan verifikasi wajah untuk '
-                      'absensi, dan wajah Anda belum terdaftar. Pendaftaran '
-                      'cukup sekali dan butuh kurang dari satu menit.'
+                        'absensi, dan wajah Anda belum terdaftar. Pendaftaran '
+                        'cukup sekali dan butuh kurang dari satu menit.'
                   : 'Perusahaan Anda memakai verifikasi wajah untuk absensi, '
-                      'dan wajah Anda belum terdaftar. Anda tetap bisa absen '
-                      'tanpa wajah, tapi absensinya akan ditandai untuk '
-                      'ditinjau HR.',
+                        'dan wajah Anda belum terdaftar. Anda tetap bisa absen '
+                        'tanpa wajah, tapi absensinya akan ditandai untuk '
+                        'ditinjau HR.',
               textAlign: TextAlign.center,
               style: AppText.body.copyWith(color: AppColor.textSecondary),
             ),
@@ -1294,7 +1119,7 @@ class _FaceEnrollBanner extends StatelessWidget {
                       required
                           ? 'Wajib didaftarkan sebelum bisa absen.'
                           : 'Daftarkan agar absensi tidak ditandai untuk '
-                              'ditinjau HR.',
+                                'ditinjau HR.',
                       style: AppText.caption,
                     ),
                   ],

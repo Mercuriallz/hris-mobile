@@ -6,7 +6,7 @@ import '../../features/approval/cubit/approval_cubit.dart';
 import '../../features/approval/cubit/approval_state.dart';
 import '../../features/approval/presentation/approval_inbox_page.dart';
 import '../../features/attendance/presentation/attendance_page.dart';
-import '../../features/leave/presentation/leave_page.dart';
+import '../../features/timesheet/presentation/timesheet_page.dart';
 import '../theme/app_color.dart';
 import '../theme/app_text.dart';
 
@@ -49,13 +49,12 @@ class _BottomMainState extends State<BottomMain> {
         // Riwayat keluar dari bottom bar, pindah jadi ikon di kepala layar
         // Absensi.
         //
-        // Dengan Cuti masuk, lima tab tidak lagi terbaca di layar 380 piksel —
-        // dan "Persetujuan" saja sudah tidak cukup lebarnya. Yang dikeluarkan
-        // Riwayat karena dia tindakan melihat ke belakang yang dilakukan
-        // sesekali, sementara Absensi dan Cuti adalah tindakan yang dilakukan.
+        // Lima tab tidak terbaca di layar 380 piksel. Timesheet menggantikan
+        // Cuti di bar karena dipakai tiap hari; Cuti pindah ke menu Layanan
+        // di Absensi.
         final screens = <Widget>[
           const AttendancePage(),
-          const LeavePage(),
+          const TimesheetPage(),
           if (showApproval) const ApprovalInboxPage(),
           const ProfilePage(),
         ];
@@ -89,8 +88,8 @@ class _BottomMainState extends State<BottomMain> {
                     ),
                     _NavItem(
                       index: 1,
-                      icon: Icons.beach_access_outlined,
-                      label: 'Cuti',
+                      icon: Icons.assignment_outlined,
+                      label: 'Timesheet',
                       selected: safeIndex == 1,
                       onTap: _select,
                     ),
