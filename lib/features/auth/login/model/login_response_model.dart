@@ -25,6 +25,9 @@ class LoginResponseModel {
 class Data {
   String? accessToken;
 
+  /// Ada kalau server mendukung sesi panjang (refresh token).
+  String? refreshToken;
+
   /// 'employee', 'manager', 'hr_admin', 'owner', atau 'super_admin'.
   ///
   /// Aplikasi ini hanya untuk yang punya data kepegawaian. Owner yang mencoba
@@ -36,6 +39,7 @@ class Data {
 
   Data.fromJson(Map<String, dynamic> json) {
     accessToken = json['accessToken'];
+    refreshToken = json['refreshToken'];
     role = json['role'];
     user = json['user'] != null ? User.fromJson(json['user']) : null;
   }
@@ -43,6 +47,7 @@ class Data {
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> data = <String, dynamic>{};
     data['accessToken'] = accessToken;
+    data['refreshToken'] = refreshToken;
     data['role'] = role;
     if (user != null) {
       data['user'] = user!.toJson();

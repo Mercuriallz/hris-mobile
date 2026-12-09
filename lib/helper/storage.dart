@@ -12,6 +12,7 @@ class SecureStorageService {
 
   Future<void> clearSession() async {
     await delete("token");
+    await delete("refreshToken");
     await delete("fullname");
     await delete("email");
     await delete("employee_id");

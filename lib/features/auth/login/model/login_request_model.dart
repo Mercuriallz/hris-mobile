@@ -24,6 +24,9 @@ class LoginRequestModel {
         "password": password,
         "deviceId": deviceId,
         "deviceModel": deviceModel,
+        // Memberi tahu server bahwa aplikasi ini bisa menukar refresh token,
+        // sehingga boleh diberi access token pendek.
+        "refreshable": true,
       };
 }
 

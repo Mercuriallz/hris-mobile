@@ -64,6 +64,13 @@ class LoginCubit extends Cubit<LoginState> {
         }
 
         await secureStorage.write("token", data.accessToken!);
+        // Tanpa refreshToken (server lama) sisa token lama harus hilang,
+        // supaya tidak ada refresh token basi yang ikut terbawa.
+        if (data.refreshToken != null && data.refreshToken!.isNotEmpty) {
+          await secureStorage.write("refreshToken", data.refreshToken!);
+        } else {
+          await secureStorage.delete("refreshToken");
+        }
         await secureStorage.write("role", data.role ?? "employee");
         await secureStorage.write("fullname", data.user!.name ?? "");
         await secureStorage.write("email", data.user!.email ?? "");
@@ -134,14 +141,21 @@ class LoginCubit extends Cubit<LoginState> {
   /// Dipakai splash untuk memutuskan arah pertama. Bukan panggilan jaringan —
   /// cuma membaca secure storage.
   Future<bool> hasSession() async {
-    final token = await SecureStorageService().read("token");
-    return token != null && token.isNotEmpty;
+    // Access token pendek mungkin sudah mati, tapi selama refresh token ada,
+    // permintaan pertama akan menukarnya diam-diam.
+    final storage = SecureStorageService();
+    final token = await storage.read("token");
+    final refresh = await storage.read("refreshToken");
+    return (token != null && token.isNotEmpty) ||
+        (refresh != null && refresh.isNotEmpty);
   }
 
 
   void logout() async {
       PushRouting.clear();
       await PushService.unregister();
+    // Cabut sesi di server dulu; gagal pun tidak boleh menghalangi logout.
+    await DioService.revokeSession();
     await SecureStorageService().clearSession();
     SessionEvents.notifyCleared();
     emit(LoginInitial());
