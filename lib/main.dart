@@ -16,6 +16,7 @@ import 'package:hris_mobile/features/shift-swap/cubit/shift_swap_cubit.dart';
 import 'package:hris_mobile/features/salary_slip/cubit/salary_slip_cubit.dart';
 import 'package:hris_mobile/features/warning_letter/cubit/warning_letter_cubit.dart';
 import 'package:hris_mobile/helper/push_routing.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'constant/route/app_route.dart';
@@ -77,6 +78,15 @@ void main() async {
           darkTheme: AppTheme.dark,
           themeMode: mode,
           debugShowCheckedModeBanner: false,
+          // Tanpa delegate ini, pemilih tanggal berlokal Indonesia gagal
+          // ("No MaterialLocalizations found") dan layar menjadi merah.
+          locale: const Locale('id', 'ID'),
+          supportedLocales: const [Locale('id', 'ID'), Locale('en', 'US')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
         ),
       ),
     ),
