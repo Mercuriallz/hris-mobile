@@ -6,6 +6,8 @@ import 'package:hris_mobile/utils/device_id_service.dart';
 import '../../../helper/dio_service.dart';
 import '../../../helper/error_message.dart';
 import '../../../helper/face_embedding_service.dart';
+import '../../../helper/file_upload_service.dart';
+import '../../../helper/selfie_compressor.dart';
 import '../model/shift_card_model.dart';
 import '../repository/attendance_repository.dart';
 import 'attendance_state.dart';
@@ -28,9 +30,9 @@ class AttendanceCubit extends Cubit<AttendanceState> {
 
   /// [photoPath] hanya diisi kalau verifikasi wajah dinyalakan.
   ///
-  /// Fotonya dipakai menghitung embedding di HP lalu dihapus — tidak dikirim
-  /// ke server dan tidak disimpan di mana pun. Yang keluar dari HP cuma deret
-  /// angka hasil perhitungan.
+  /// Embedding dihitung di HP dari foto ini. Fotonya sendiri diperkecil lalu
+  /// diunggah sebagai bukti untuk HR (server menghapusnya setelah 1 bulan);
+  /// berkas di HP selalu dihapus setelahnya.
   void clockIn(String employeeShiftId, {String? photoPath}) => _clock(
         employeeShiftId,
         path: "/me/attendance/clock-in",
@@ -90,9 +92,15 @@ class AttendanceCubit extends Cubit<AttendanceState> {
         }
       }
 
+      // Unggah swafoto berjalan bersamaan dengan pembacaan GPS, jadi tidak
+      // menambah waktu tunggu. Gagal pun absensinya tetap jalan.
+      final selfieFuture =
+          photoPath != null ? _uploadSelfie(photoPath) : Future<String?>.value();
+
       final location = await LocationService().read();
       final deviceId = await DeviceIdService().get();
       final dio = await DioService.getInstance();
+      final selfieFileId = await selfieFuture;
 
       final response = await dio.post(
         path,
@@ -104,6 +112,7 @@ class AttendanceCubit extends Cubit<AttendanceState> {
           "accuracy": location.accuracy,
           "isMocked": location.isMocked,
        
+          "selfieFileId": ?selfieFileId,
           "faceEmbedding": ?embedding,
           if (embedding != null) "faceModelVersion": kFaceModelVersion,
         },
@@ -141,6 +150,21 @@ class AttendanceCubit extends Cubit<AttendanceState> {
     } finally {
    
       if (photoPath != null) await deleteTempPhoto(photoPath);
+    }
+  }
+
+  /// Mengunggah swafoto yang sudah diperkecil. Tidak pernah melempar: null
+  /// berarti absensi dikirim tanpa foto.
+  Future<String?> _uploadSelfie(String photoPath) async {
+    final small = await compressSelfie(photoPath);
+    if (small == null) return null;
+    try {
+      return await FileUploadService().upload(small, 'attendance_selfie');
+    } catch (e) {
+      debugPrint('Swafoto gagal diunggah: $e');
+      return null;
+    } finally {
+      await deleteTempPhoto(small);
     }
   }
 
