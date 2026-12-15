@@ -38,19 +38,38 @@ class _AttendanceRequestFormPageState extends State<AttendanceRequestFormPage> {
   static final _dayFormat = DateFormat('EEEE, d MMMM yyyy', 'id_ID');
   static final _timeFormat = DateFormat('HH:mm');
 
-  List<String> get _allowedTypes {
-    final hasClockIn = widget.row.clockInAt != null;
+  /// Shift yang belum mulai: hanya izin terlambat yang masuk akal diajukan.
+  bool get _isUpcoming {
+    final start = widget.row.scheduledStart;
+    if (start == null) return false;
+    return DateTime.parse(start).isAfter(DateTime.now());
+  }
 
-    if (hasClockIn) return [AttendanceRequestTypes.forgotClockOut];
+  List<String> get _allowedTypes {
+    if (_isUpcoming) return [AttendanceRequestTypes.lateArrival];
+
+    final hasClockIn = widget.row.clockInAt != null;
+    final wasLate = (widget.row.lateMinutes ?? 0) > 0;
+
+    if (hasClockIn) {
+      return [
+        if (widget.row.clockOutAt == null)
+          AttendanceRequestTypes.forgotClockOut,
+        if (wasLate) AttendanceRequestTypes.lateArrival,
+      ];
+    }
 
     return [
       AttendanceRequestTypes.forgotClockIn,
       AttendanceRequestTypes.wfh,
       AttendanceRequestTypes.businessTrip,
+      AttendanceRequestTypes.lateArrival,
     ];
   }
 
-  bool get _needsClockIn => _type != AttendanceRequestTypes.forgotClockOut;
+  bool get _isLateArrival => _type == AttendanceRequestTypes.lateArrival;
+  bool get _needsClockIn =>
+      _type != AttendanceRequestTypes.forgotClockOut && !_isLateArrival;
   bool get _needsClockOut => _type == AttendanceRequestTypes.forgotClockOut;
 
   @override
@@ -128,7 +147,9 @@ class _AttendanceRequestFormPageState extends State<AttendanceRequestFormPage> {
           proposedClockInAt:
               _needsClockIn ? _clockInAt?.toUtc().toIso8601String() : null,
           proposedClockOutAt:
-              _clockOutAt != null && (_needsClockOut || _needsClockIn)
+              _clockOutAt != null &&
+                      !_isLateArrival &&
+                      (_needsClockOut || _needsClockIn)
                   ? _clockOutAt!.toUtc().toIso8601String()
                   : null,
           reason: _reasonController.text,
@@ -140,7 +161,9 @@ class _AttendanceRequestFormPageState extends State<AttendanceRequestFormPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Ajukan Koreksi')),
+      appBar: AppBar(
+        title: const Text('Ajukan Koreksi'),
+      ),
       body: BlocConsumer<AttendanceRequestCubit, AttendanceRequestState>(
         listener: (context, state) {
           if (state is AttendanceRequestSubmitted) {
@@ -193,7 +216,7 @@ class _AttendanceRequestFormPageState extends State<AttendanceRequestFormPage> {
                     ),
                   ),
 
-                  if (_allowedTypes.length == 1) ...[
+                  if (_allowedTypes.length == 1 && !_isLateArrival) ...[
                     const SizedBox(height: 4),
                     Text(
                       'Catatan absen masuk untuk shift ini sudah ada, jadi yang '
@@ -215,21 +238,29 @@ class _AttendanceRequestFormPageState extends State<AttendanceRequestFormPage> {
 
                   if (_needsClockIn) const SizedBox(height: 12),
 
-                  _TimeField(
-                    label: _needsClockOut
-                        ? 'Jam pulang sebenarnya'
-                        : 'Jam pulang (opsional)',
-                    value: _clockOutAt,
-                    enabled: !busy,
-                    onTap: () => _pickTime(isClockIn: false),
-                  ),
+                  if (_isLateArrival)
+                    Text(
+                      'Tidak perlu mengisi jam. Kalau disetujui, menit '
+                      'terlambat di shift ini dihitung 0.',
+                      style: AppText.caption,
+                    ),
 
-                  const SizedBox(height: 8),
-                  Text(
-                    'Sudah diisi sesuai jadwal shift. Ubah kalau jam '
-                    'sebenarnya berbeda.',
-                    style: AppText.caption,
-                  ),
+                  if (!_isLateArrival) ...[
+                    _TimeField(
+                      label: _needsClockOut
+                          ? 'Jam pulang sebenarnya'
+                          : 'Jam pulang (opsional)',
+                      value: _clockOutAt,
+                      enabled: !busy,
+                      onTap: () => _pickTime(isClockIn: false),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Sudah diisi sesuai jadwal shift. Ubah kalau jam '
+                      'sebenarnya berbeda.',
+                      style: AppText.caption,
+                    ),
+                  ],
 
                   const Divider(height: 32),
 

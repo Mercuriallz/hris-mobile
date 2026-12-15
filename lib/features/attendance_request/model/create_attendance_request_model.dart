@@ -7,12 +7,14 @@ class AttendanceRequestTypes {
   static const forgotClockOut = 'forgot_clock_out';
   static const wfh = 'wfh';
   static const businessTrip = 'business_trip';
+  static const lateArrival = 'late_arrival';
 
   static const labels = {
     forgotClockIn: 'Lupa clock in',
     forgotClockOut: 'Lupa clock out',
     wfh: 'Kerja dari rumah',
     businessTrip: 'Dinas luar kota',
+    lateArrival: 'Izin datang terlambat',
   };
 
   static const descriptions = {
@@ -23,6 +25,8 @@ class AttendanceRequestTypes {
     wfh: 'Anda bekerja dari rumah, jadi tidak bisa absen di radius kantor.',
     businessTrip:
         'Anda bertugas di luar kota, jadi tidak bisa absen di radius kantor.',
+    lateArrival:
+        'Anda datang terlambat dengan izin. Kalau disetujui, keterlambatan di shift ini dihitung 0 menit.',
   };
 }
 

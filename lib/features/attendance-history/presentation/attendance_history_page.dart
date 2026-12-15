@@ -287,15 +287,22 @@ class _DayTile extends StatelessWidget {
     return _timeFormat.format(DateTime.parse(iso).toLocal());
   }
 
+  /// Tombol "Ajukan Koreksi" muncul untuk: shift yang absen atau belum
+  /// lengkap, shift yang tercatat terlambat (izin datang terlambat), dan
+  /// shift yang belum mulai (izin datang terlambat sebelum hari H). Pilihan
+  /// jenisnya ditentukan form-nya.
   bool get _canRequestCorrection {
-    if (row.status != 'absent' && row.status != 'incomplete') return false;
-    if (row.workDate == null) return false;
+    if (row.employeeShiftId == null || row.workDate == null) return false;
 
-    final age = DateTime.now()
-        .difference(DateTime.parse(row.workDate!))
-        .inDays;
+    final upcoming = row.scheduledStart != null &&
+        DateTime.parse(row.scheduledStart!).isAfter(DateTime.now());
+    if (upcoming) return true;
 
-    return age <= 30;
+    final age = DateTime.now().difference(DateTime.parse(row.workDate!)).inDays;
+    if (age > 30) return false;
+
+    if (row.status == 'absent' || row.status == 'incomplete') return true;
+    return (row.lateMinutes ?? 0) > 0;
   }
 
   bool get _canSwap {
