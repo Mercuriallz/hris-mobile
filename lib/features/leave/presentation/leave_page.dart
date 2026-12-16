@@ -24,10 +24,16 @@ class _LeavePageState extends State<LeavePage> {
     context.read<LeaveCubit>().fetchAll();
   }
 
-  Future<void> _openForm(List<LeaveTypeData> types) async {
+  Future<void> _openForm(
+    List<LeaveTypeData> types,
+    double? annualRemaining,
+  ) async {
     final submitted = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => LeaveFormPage(types: types)),
+      MaterialPageRoute(
+        builder: (_) =>
+            LeaveFormPage(types: types, annualRemaining: annualRemaining),
+      ),
     );
 
     if (submitted == true && mounted) {
@@ -68,7 +74,10 @@ class _LeavePageState extends State<LeavePage> {
                     child: FilledButton.icon(
                       onPressed: loaded.types.isEmpty
                           ? null
-                          : () => _openForm(loaded.types),
+                          : () => _openForm(
+                              loaded.types,
+                              loaded.balance.remaining,
+                            ),
                       icon: const Icon(Icons.add, size: 20),
                       label: const Text('Ajukan Cuti'),
                       style: FilledButton.styleFrom(

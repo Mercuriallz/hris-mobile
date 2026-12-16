@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:hris_mobile/constant/theme/app_widget.dart';
 import 'package:intl/intl.dart';
 
 import '../../../constant/theme/app_color.dart';
 import '../../../constant/theme/app_text.dart';
+import '../../../helper/attachment_picker.dart';
 import '../cubit/shift_swap_cubit.dart';
 import '../cubit/shift_swap_state.dart';
 import '../model/shift_swap_model.dart';
@@ -29,6 +31,7 @@ class ShiftSwapFormPage extends StatefulWidget {
 
 class _ShiftSwapFormPageState extends State<ShiftSwapFormPage> {
   final _reasonController = TextEditingController();
+  XFile? _attachment;
 
   static final _dateFormat = DateFormat('EEE, d MMM yyyy', 'id_ID');
 
@@ -42,6 +45,12 @@ class _ShiftSwapFormPageState extends State<ShiftSwapFormPage> {
   void dispose() {
     _reasonController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickAttachment() async {
+    final file = await pickAttachmentImage(context);
+    if (file == null || !mounted) return;
+    setState(() => _attachment = file);
   }
 
   String _clock(String? iso) {
@@ -178,12 +187,22 @@ class _ShiftSwapFormPageState extends State<ShiftSwapFormPage> {
 
                     const SizedBox(height: 8),
 
+                    OptionalAttachmentField(
+                      file: _attachment,
+                      enabled: !busy,
+                      onPick: _pickAttachment,
+                      onRemove: () => setState(() => _attachment = null),
+                    ),
+
+                    const SizedBox(height: 12),
+
                     FilledButton(
                       onPressed: busy || !preview.canSubmit
                           ? null
                           : () => context.read<ShiftSwapCubit>().submit(
                                 candidate: selected,
                                 reason: _reasonController.text,
+                                attachmentPath: _attachment?.path,
                               ),
                       style: FilledButton.styleFrom(
                         minimumSize: const Size.fromHeight(50),

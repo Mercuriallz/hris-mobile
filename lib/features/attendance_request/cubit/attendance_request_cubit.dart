@@ -31,6 +31,7 @@ class AttendanceRequestCubit extends Cubit<AttendanceRequestState> {
     String? proposedClockOutAt,
     required String reason,
     required String selfiePath,
+    String? attachmentPath,
     DateTime? photoTakenAt,
     bool attachLocation = false,
   }) async {
@@ -46,6 +47,17 @@ class AttendanceRequestCubit extends Cubit<AttendanceRequestState> {
         selfiePath,
         'attendance_selfie',
       );
+
+      String? attachmentFileId;
+
+      if (attachmentPath != null) {
+        emit(AttendanceRequestSubmitting('Mengunggah lampiran...'));
+
+        attachmentFileId = await FileUploadService().upload(
+          attachmentPath,
+          'request_attachment',
+        );
+      }
 
       double? latitude;
       double? longitude;
@@ -70,6 +82,7 @@ class AttendanceRequestCubit extends Cubit<AttendanceRequestState> {
         proposedClockOutAt: proposedClockOutAt,
         reason: reason,
         selfieFileId: selfieFileId,
+        attachmentFileId: attachmentFileId,
         photoTakenAt: photoTakenAt?.toUtc().toIso8601String(),
         latitude: latitude,
         longitude: longitude,

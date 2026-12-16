@@ -13,7 +13,8 @@ import 'error_message.dart';
 /// Dengan dipisah, yang perlu diulang cuma unggahannya.
 class FileUploadService {
   /// [category] menentukan folder di storage — 'attendance_selfie',
-  /// 'leave_attachment', 'overtime_proof'.
+  /// 'leave_attachment', 'overtime_proof', 'request_attachment' (lampiran
+  /// opsional pengajuan koreksi absen dan tukar shift).
   Future<String> upload(String filePath, String category) async {
     final dio = await DioService.getInstance();
     var logger = Logger();

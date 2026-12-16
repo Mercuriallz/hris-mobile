@@ -173,12 +173,18 @@ class ApprovalDetail {
 
   String? photoLabel;
 
+  /// Lampiran opsional dari pengaju (gambar atau PDF).
+  String? attachmentUrl;
+  String? attachmentName;
+
   ApprovalDetail({
     this.title,
     this.fields,
     this.note,
     this.photoUrl,
     this.photoLabel,
+    this.attachmentUrl,
+    this.attachmentName,
   });
 
   ApprovalDetail.fromJson(Map<String, dynamic> json) {
@@ -192,6 +198,8 @@ class ApprovalDetail {
     note = json['note'];
     photoUrl = json['photoUrl'];
     photoLabel = json['photoLabel'];
+    attachmentUrl = json['attachmentUrl'];
+    attachmentName = json['attachmentName'];
   }
 
   Map<String, dynamic> toJson() {
@@ -203,6 +211,8 @@ class ApprovalDetail {
     data['note'] = note;
     data['photoUrl'] = photoUrl;
     data['photoLabel'] = photoLabel;
+    data['attachmentUrl'] = attachmentUrl;
+    data['attachmentName'] = attachmentName;
     return data;
   }
 }

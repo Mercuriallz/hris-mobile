@@ -20,7 +20,11 @@ import '../model/leave_model.dart';
 class LeaveFormPage extends StatefulWidget {
   final List<LeaveTypeData> types;
 
-  const LeaveFormPage({super.key, required this.types});
+  /// Sisa jatah cuti tahunan (saldo yang bisa dipakai), dari halaman cuti.
+  /// null kalau tidak diketahui.
+  final double? annualRemaining;
+
+  const LeaveFormPage({super.key, required this.types, this.annualRemaining});
 
   @override
   State<LeaveFormPage> createState() => _LeaveFormPageState();
@@ -29,6 +33,12 @@ class LeaveFormPage extends StatefulWidget {
 class _LeaveFormPageState extends State<LeaveFormPage> {
   final _reasonController = TextEditingController();
   final _contactController = TextEditingController();
+
+  late final List<LeaveTypeData> _types =
+      selectableLeaveTypes(widget.types, widget.annualRemaining);
+  bool get _annualHidden =>
+      isAnnualQuotaExhausted(widget.annualRemaining) &&
+      _types.length != widget.types.length;
 
   LeaveTypeData? _type;
   DateTime? _startDate;
@@ -42,7 +52,7 @@ class _LeaveFormPageState extends State<LeaveFormPage> {
   @override
   void initState() {
     super.initState();
-    _type = widget.types.isNotEmpty ? widget.types.first : null;
+    _type = _types.isNotEmpty ? _types.first : null;
   }
 
   @override
@@ -243,7 +253,22 @@ class _LeaveFormPageState extends State<LeaveFormPage> {
                   Text('JENIS CUTI', style: AppText.label),
                   const SizedBox(height: 10),
 
-                  ...widget.types.map(
+                  if (_annualHidden) ...[
+                    Text(
+                      'Jatah cuti tahunan Anda sudah habis, jadi jenis cuti '
+                      'tahunan tidak ditampilkan.',
+                      style: AppText.caption,
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+
+                  if (_types.isEmpty)
+                    Text(
+                      'Tidak ada jenis cuti yang bisa dipilih saat ini.',
+                      style: AppText.caption,
+                    ),
+
+                  ..._types.map(
                     (type) => Padding(
                       padding: const EdgeInsets.only(bottom: 8),
                       child: _TypeCard(

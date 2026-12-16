@@ -1,7 +1,11 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class SecureStorageService {
-  static const _storage = FlutterSecureStorage();
+  // first_unlock: token tetap terbaca saat HP terkunci (app dibangunkan push
+  // atau proses latar), selama HP sudah dibuka sekali sejak menyala.
+  static const _storage = FlutterSecureStorage(
+    iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
+  );
 
   Future<void> write(String key, String value) =>
       _storage.write(key: key, value: value);

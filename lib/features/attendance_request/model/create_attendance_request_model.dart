@@ -8,6 +8,7 @@ class AttendanceRequestTypes {
   static const wfh = 'wfh';
   static const businessTrip = 'business_trip';
   static const lateArrival = 'late_arrival';
+  static const earlyLeave = 'early_leave';
 
   static const labels = {
     forgotClockIn: 'Lupa clock in',
@@ -15,6 +16,7 @@ class AttendanceRequestTypes {
     wfh: 'Kerja dari rumah',
     businessTrip: 'Dinas luar kota',
     lateArrival: 'Izin datang terlambat',
+    earlyLeave: 'Izin pulang cepat',
   };
 
   static const descriptions = {
@@ -27,7 +29,12 @@ class AttendanceRequestTypes {
         'Anda bertugas di luar kota, jadi tidak bisa absen di radius kantor.',
     lateArrival:
         'Anda datang terlambat dengan izin. Kalau disetujui, keterlambatan di shift ini dihitung 0 menit.',
+    earlyLeave:
+        'Anda pulang lebih awal dengan izin. Cukup isi alasan dan swafoto, tidak perlu mengisi jam.',
   };
+
+  /// Jenis yang tidak mengusulkan jam: cukup alasan, swafoto, dan lampiran.
+  static bool isPermit(String? type) => type == lateArrival || type == earlyLeave;
 }
 
 class CreateAttendanceRequestModel {
@@ -43,6 +50,9 @@ class CreateAttendanceRequestModel {
 
   final String selfieFileId;
 
+  /// Lampiran opsional (id berkas kategori request_attachment).
+  final String? attachmentFileId;
+
   final String? photoTakenAt;
   final double? latitude;
   final double? longitude;
@@ -54,6 +64,7 @@ class CreateAttendanceRequestModel {
     this.proposedClockOutAt,
     required this.reason,
     required this.selfieFileId,
+    this.attachmentFileId,
     this.photoTakenAt,
     this.latitude,
     this.longitude,
@@ -73,6 +84,7 @@ class CreateAttendanceRequestModel {
     if (proposedClockOutAt != null) {
       data["proposedClockOutAt"] = proposedClockOutAt;
     }
+    if (attachmentFileId != null) data["attachmentFileId"] = attachmentFileId;
     if (photoTakenAt != null) data["photoTakenAt"] = photoTakenAt;
     if (latitude != null) data["latitude"] = latitude;
     if (longitude != null) data["longitude"] = longitude;

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../helper/dio_service.dart';
 import '../../../helper/error_message.dart';
+import '../../../helper/file_upload_service.dart';
 import '../model/shift_swap_model.dart';
 import '../repository/shift_swap_repository.dart';
 import 'shift_swap_state.dart';
@@ -96,6 +97,7 @@ class ShiftSwapCubit extends Cubit<ShiftSwapState> {
   void submit({
     required SwapCandidate candidate,
     required String reason,
+    String? attachmentPath,
   }) async {
     final requesterShiftId = _requesterShiftId;
     if (requesterShiftId == null) return;
@@ -103,6 +105,15 @@ class ShiftSwapCubit extends Cubit<ShiftSwapState> {
     emit(ShiftSwapSubmitting());
 
     try {
+      String? attachmentFileId;
+
+      if (attachmentPath != null) {
+        attachmentFileId = await FileUploadService().upload(
+          attachmentPath,
+          'request_attachment',
+        );
+      }
+
       final dio = await DioService.getInstance();
 
       final response = await dio.post(
@@ -111,6 +122,7 @@ class ShiftSwapCubit extends Cubit<ShiftSwapState> {
           "requesterShiftId": requesterShiftId,
           "counterpartShiftId": candidate.employeeShiftId,
           if (reason.trim().isNotEmpty) "reason": reason.trim(),
+          "attachmentFileId": ?attachmentFileId,
         },
       );
 
@@ -124,6 +136,8 @@ class ShiftSwapCubit extends Cubit<ShiftSwapState> {
       }
 
       emit(ShiftSwapError(errorMessageFromResponse(response)));
+    } on FileUploadFailure catch (e) {
+      emit(ShiftSwapError(e.message));
     } catch (e) {
       emit(ShiftSwapError(errorMessage(e)));
     }

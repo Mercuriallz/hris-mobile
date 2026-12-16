@@ -5,7 +5,11 @@ import 'package:hris_mobile/constant/theme/app_widget.dart';
 import 'package:hris_mobile/features/approval/cubit/approval_detail_cubit.dart';
 import 'package:hris_mobile/features/approval/cubit/approval_detail_state.dart';
 import 'package:hris_mobile/features/approval/model/approval_detail_model.dart';
+import 'package:dio/dio.dart';
 import 'package:intl/intl.dart';
+import 'package:open_filex/open_filex.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 import '../../../constant/theme/app_color.dart';
 import '../../../constant/theme/app_text.dart';
@@ -119,6 +123,14 @@ class _DetailBody extends StatelessWidget {
 
                   if (detail.photoUrl != null || detail.photoLabel != null)
                     const SizedBox(height: 16),
+
+                  if (detail.attachmentUrl != null) ...[
+                    _AttachmentCard(
+                      url: detail.attachmentUrl!,
+                      name: detail.attachmentName,
+                    ),
+                    const SizedBox(height: 16),
+                  ],
 
                   _RequesterCard(
                     approval: approval,
@@ -258,6 +270,103 @@ class _PhotoCard extends StatelessWidget {
                 ),
               ),
             ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Kartu "Lampiran". Gambar dibuka di layar penuh; berkas lain (PDF)
+/// diunduh ke penyimpanan sementara lalu dibuka dengan aplikasi pembaca.
+class _AttachmentCard extends StatefulWidget {
+  final String url;
+  final String? name;
+
+  const _AttachmentCard({required this.url, this.name});
+
+  @override
+  State<_AttachmentCard> createState() => _AttachmentCardState();
+}
+
+class _AttachmentCardState extends State<_AttachmentCard> {
+  bool _opening = false;
+
+  String get _name {
+    final given = widget.name;
+    if (given != null && given.trim().isNotEmpty) return given;
+    return p.basename(Uri.tryParse(widget.url)?.path ?? 'lampiran');
+  }
+
+  bool get _isImage {
+    final ext = p.extension(_name).toLowerCase();
+    return const ['.jpg', '.jpeg', '.png', '.webp', '.heic'].contains(ext);
+  }
+
+  void _snack(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: AppColor.danger),
+    );
+  }
+
+  Future<void> _open() async {
+    if (_isImage) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => _FullPhotoPage(url: widget.url, label: 'Lampiran'),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _opening = true);
+
+    try {
+      final dir = await getTemporaryDirectory();
+      final path = p.join(dir.path, _name);
+
+      // Tautan sudah bertanda tangan, jadi tidak memakai Dio aplikasi yang
+      // menambahkan token.
+      await Dio().download(widget.url, path);
+
+      final opened = await OpenFilex.open(path);
+      if (opened.type != ResultType.done && mounted) {
+        _snack('Tidak ada aplikasi untuk membuka berkas ini.');
+      }
+    } catch (_) {
+      if (mounted) {
+        _snack('Lampiran gagal dibuka. Tautannya mungkin sudah kedaluwarsa.');
+      }
+    } finally {
+      if (mounted) setState(() => _opening = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('LAMPIRAN', style: AppText.label),
+        const SizedBox(height: 8),
+        Card(
+          margin: EdgeInsets.zero,
+          child: ListTile(
+            leading: Icon(
+              _isImage ? Icons.image_outlined : Icons.attach_file,
+              color: AppColor.primary,
+            ),
+            title: Text(_name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            subtitle: Text('Ketuk untuk membuka', style: AppText.caption),
+            trailing: _opening
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.open_in_new, size: 20),
+            onTap: _opening ? null : _open,
           ),
         ),
       ],

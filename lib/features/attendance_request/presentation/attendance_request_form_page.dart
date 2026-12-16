@@ -9,6 +9,7 @@ import 'package:intl/intl.dart';
 
 import '../../../constant/theme/app_color.dart';
 import '../../../constant/theme/app_text.dart';
+import '../../../helper/attachment_picker.dart';
 
 import '../cubit/attendance_request_cubit.dart';
 import '../cubit/attendance_request_state.dart';
@@ -33,6 +34,7 @@ class _AttendanceRequestFormPageState extends State<AttendanceRequestFormPage> {
   DateTime? _clockInAt;
   DateTime? _clockOutAt;
   XFile? _selfie;
+  XFile? _attachment;
   DateTime? _photoTakenAt;
 
   static final _dayFormat = DateFormat('EEEE, d MMMM yyyy', 'id_ID');
@@ -46,7 +48,14 @@ class _AttendanceRequestFormPageState extends State<AttendanceRequestFormPage> {
   }
 
   List<String> get _allowedTypes {
-    if (_isUpcoming) return [AttendanceRequestTypes.lateArrival];
+    // Shift yang belum mulai: izin terlambat dan izin pulang cepat boleh
+    // diajukan lebih dulu sebelum hari H.
+    if (_isUpcoming) {
+      return [
+        AttendanceRequestTypes.lateArrival,
+        AttendanceRequestTypes.earlyLeave,
+      ];
+    }
 
     final hasClockIn = widget.row.clockInAt != null;
     final wasLate = (widget.row.lateMinutes ?? 0) > 0;
@@ -56,6 +65,7 @@ class _AttendanceRequestFormPageState extends State<AttendanceRequestFormPage> {
         if (widget.row.clockOutAt == null)
           AttendanceRequestTypes.forgotClockOut,
         if (wasLate) AttendanceRequestTypes.lateArrival,
+        AttendanceRequestTypes.earlyLeave,
       ];
     }
 
@@ -64,12 +74,15 @@ class _AttendanceRequestFormPageState extends State<AttendanceRequestFormPage> {
       AttendanceRequestTypes.wfh,
       AttendanceRequestTypes.businessTrip,
       AttendanceRequestTypes.lateArrival,
+      AttendanceRequestTypes.earlyLeave,
     ];
   }
 
-  bool get _isLateArrival => _type == AttendanceRequestTypes.lateArrival;
+  /// Izin terlambat atau izin pulang cepat: tidak mengusulkan jam.
+  bool get _isPermit => AttendanceRequestTypes.isPermit(_type);
+  bool get _isEarlyLeave => _type == AttendanceRequestTypes.earlyLeave;
   bool get _needsClockIn =>
-      _type != AttendanceRequestTypes.forgotClockOut && !_isLateArrival;
+      _type != AttendanceRequestTypes.forgotClockOut && !_isPermit;
   bool get _needsClockOut => _type == AttendanceRequestTypes.forgotClockOut;
 
   @override
@@ -111,6 +124,12 @@ class _AttendanceRequestFormPageState extends State<AttendanceRequestFormPage> {
     });
   }
 
+  Future<void> _pickAttachment() async {
+    final file = await pickAttachmentImage(context);
+    if (file == null || !mounted) return;
+    setState(() => _attachment = file);
+  }
+
   Future<void> _pickTime({required bool isClockIn}) async {
     final initial = isClockIn ? _clockInAt : _clockOutAt;
     final base = initial ?? DateTime.now();
@@ -148,12 +167,13 @@ class _AttendanceRequestFormPageState extends State<AttendanceRequestFormPage> {
               _needsClockIn ? _clockInAt?.toUtc().toIso8601String() : null,
           proposedClockOutAt:
               _clockOutAt != null &&
-                      !_isLateArrival &&
+                      !_isPermit &&
                       (_needsClockOut || _needsClockIn)
                   ? _clockOutAt!.toUtc().toIso8601String()
                   : null,
           reason: _reasonController.text,
           selfiePath: _selfie!.path,
+          attachmentPath: _attachment?.path,
           photoTakenAt: _photoTakenAt,
         );
   }
@@ -216,7 +236,7 @@ class _AttendanceRequestFormPageState extends State<AttendanceRequestFormPage> {
                     ),
                   ),
 
-                  if (_allowedTypes.length == 1 && !_isLateArrival) ...[
+                  if (_allowedTypes.length == 1 && !_isPermit) ...[
                     const SizedBox(height: 4),
                     Text(
                       'Catatan absen masuk untuk shift ini sudah ada, jadi yang '
@@ -238,14 +258,18 @@ class _AttendanceRequestFormPageState extends State<AttendanceRequestFormPage> {
 
                   if (_needsClockIn) const SizedBox(height: 12),
 
-                  if (_isLateArrival)
+                  if (_isPermit)
                     Text(
-                      'Tidak perlu mengisi jam. Kalau disetujui, menit '
-                      'terlambat di shift ini dihitung 0.',
+                      _isEarlyLeave
+                          ? 'Tidak perlu mengisi jam. Dibatasi per bulan '
+                              'sesuai kebijakan perusahaan.'
+                          : 'Tidak perlu mengisi jam. Kalau disetujui, menit '
+                              'terlambat di shift ini dihitung 0. Dibatasi per '
+                              'bulan sesuai kebijakan perusahaan.',
                       style: AppText.caption,
                     ),
 
-                  if (!_isLateArrival) ...[
+                  if (!_isPermit) ...[
                     _TimeField(
                       label: _needsClockOut
                           ? 'Jam pulang sebenarnya'
@@ -284,6 +308,15 @@ class _AttendanceRequestFormPageState extends State<AttendanceRequestFormPage> {
                     selfie: _selfie,
                     enabled: !busy,
                     onTap: _pickSelfie,
+                  ),
+
+                  const SizedBox(height: 12),
+
+                  OptionalAttachmentField(
+                    file: _attachment,
+                    enabled: !busy,
+                    onPick: _pickAttachment,
+                    onRemove: () => setState(() => _attachment = null),
                   ),
 
                   const SizedBox(height: 24),

@@ -414,6 +414,22 @@ double? _toDouble(dynamic value) {
   return double.tryParse(value.toString());
 }
 
+/// Jatah cuti tahunan dianggap habis kalau sisanya 0 atau kurang.
+/// Saldo yang belum diketahui (null) tidak dianggap habis — pemeriksaan
+/// akhirnya tetap di server.
+bool isAnnualQuotaExhausted(double? remaining) =>
+    remaining != null && remaining <= 0;
+
+/// Jenis cuti yang boleh dipilih. Kalau jatah tahunan habis, jenis berkategori
+/// `annual` disembunyikan; `sick`, `special`, dan `unpaid` tetap tersedia.
+List<LeaveTypeData> selectableLeaveTypes(
+  List<LeaveTypeData> types,
+  double? remaining,
+) {
+  if (!isAnnualQuotaExhausted(remaining)) return types;
+  return types.where((t) => t.category != 'annual').toList();
+}
+
 /// Label kategori untuk badge.
 class LeaveCategories {
   static const labels = {
