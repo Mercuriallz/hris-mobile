@@ -24,6 +24,11 @@ class FileUploadService {
         'file': await MultipartFile.fromFile(
           filePath,
           filename: p.basename(filePath),
+          // PDF harus dikirim sebagai application/pdf; server menyaring
+          // berkas menurut jenisnya. Selain PDF, biarkan dio menentukan.
+          contentType: filePath.toLowerCase().endsWith('.pdf')
+              ? DioMediaType('application', 'pdf')
+              : null,
         ),
       });
 
