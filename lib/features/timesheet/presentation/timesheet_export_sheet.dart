@@ -36,6 +36,7 @@ class _ExportSheetState extends State<_ExportSheet> {
   static final _pretty = DateFormat('d MMM yyyy', 'id_ID');
 
   bool _busy = false;
+  bool _portal = false;
   String? _error;
 
   Future<void> _run(DateTime from, DateTime to) async {
@@ -47,6 +48,7 @@ class _ExportSheetState extends State<_ExportSheet> {
     final result = await TimesheetRepository().exportMine(
       from: _iso.format(from),
       to: _iso.format(to),
+      portal: _portal,
     );
     if (!mounted) return;
 
@@ -120,7 +122,19 @@ class _ExportSheetState extends State<_ExportSheet> {
               'dengan format yang sama seperti Download Rincian di dashboard.',
               style: AppText.caption,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _portal,
+              onChanged: _busy ? null : (v) => setState(() => _portal = v),
+              title: Text('Format portal activity', style: AppText.body),
+              subtitle: Text(
+                'Kolom sama dengan template impor portal. Tidak ada kolom '
+                'tanggal: impor per hari, di portal.',
+                style: AppText.caption,
+              ),
+            ),
+            const SizedBox(height: 8),
             if (_busy)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 28),

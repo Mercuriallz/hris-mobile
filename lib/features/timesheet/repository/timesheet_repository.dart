@@ -100,22 +100,27 @@ class TimesheetRepository {
   /// Formatnya sama dengan "Download Rincian" di dashboard: berkas yang sama
   /// dibuat oleh endpoint yang sama di server, hanya cakupannya milik sendiri.
   /// Disimpan di folder sementara karena isinya data pribadi.
+  ///
+  /// [portal] true menghasilkan Excel berformat template portal activity
+  /// (StartedAt, FinishedAt, Type, Activity, Location, ApprovedBy,
+  /// OutputActivity) supaya bisa langsung diimpor di sana.
   Future<Either<String, String>> exportMine({
     required String from,
     required String to,
+    bool portal = false,
   }) async {
     try {
       final dio = await DioService.getInstance();
       final res = await dio.get<List<int>>(
         '/me/timesheets/export',
-        queryParameters: {'from': from, 'to': to},
+        queryParameters: {'from': from, 'to': to, if (portal) 'format': 'portal'},
         options: Options(responseType: ResponseType.bytes),
       );
       if (res.statusCode != 200 || res.data == null) {
         return const Left('Gagal mengunduh laporan. Coba lagi.');
       }
       final dir = await getTemporaryDirectory();
-      final file = File(p.join(dir.path, 'timesheet_${from}_$to.xlsx'));
+      final file = File(p.join(dir.path, 'timesheet${portal ? '_portal' : ''}_${from}_$to.xlsx'));
       await file.writeAsBytes(res.data!, flush: true);
       return Right(file.path);
     } catch (e) {
