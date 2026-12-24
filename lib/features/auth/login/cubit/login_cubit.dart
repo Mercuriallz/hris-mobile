@@ -93,6 +93,7 @@ class LoginCubit extends Cubit<LoginState> {
         ));
       }
     } catch (e) {
+      debugPrint('Login gagal: ${e.runtimeType}: $e');
       emit(LoginError(errorMessage(e)));
     }
   }
